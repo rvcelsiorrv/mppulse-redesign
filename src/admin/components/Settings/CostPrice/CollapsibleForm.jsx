@@ -71,6 +71,9 @@ const CollapsibleForm = ({
   const [pendingSelectedPeriod, setPendingSelectedPeriod] = useState(null); // Временное состояние для созданного периода
   const leftPanelRef = useRef(null);
   const [leftPanelHeight, setLeftPanelHeight] = useState(null);
+  const [validationError, setValidationError] = useState(false); // Состояние для ошибки валидации
+  const [savedCostValue, setSavedCostValue] = useState(null); // Сохраненное значение себестоимости
+  const [savedFFValue, setSavedFFValue] = useState(null); // Сохраненное значение ФФ
 
   const updateLeftPanelHeight = useCallback(() => {
     if (!leftPanelRef.current || width < 1280) {
@@ -150,12 +153,20 @@ const CollapsibleForm = ({
 
             if (targetPeriodExists) {
               // Обновляем данные для целевого периода
-              if (targetPeriodExists.cost_price !== undefined) {
-                setCostValue(targetPeriodExists.cost_price);
-              }
-              if (targetPeriodExists.ff !== undefined) {
-                setFFValue(targetPeriodExists.ff);
-              }
+              const initCost =
+                targetPeriodExists.cost_price !== undefined
+                  ? targetPeriodExists.cost_price
+                  : 0;
+              const initFF =
+                targetPeriodExists.ff !== undefined ? targetPeriodExists.ff : 0;
+
+              setCostValue(initCost);
+              setFFValue(initFF);
+
+              // Сохраняем начальные значения как сохраненные
+              setSavedCostValue(initCost);
+              setSavedFFValue(initFF);
+
               if (
                 targetPeriodExists.sizes &&
                 targetPeriodExists.sizes.length > 0
@@ -170,12 +181,20 @@ const CollapsibleForm = ({
             } else {
               // Если целевой период не найден, выбираем базовый или первый
               if (defaultPeriod) {
-                if (defaultPeriod.cost_price !== undefined) {
-                  setCostValue(defaultPeriod.cost_price);
-                }
-                if (defaultPeriod.ff !== undefined) {
-                  setFFValue(defaultPeriod.ff);
-                }
+                const initCost =
+                  defaultPeriod.cost_price !== undefined
+                    ? defaultPeriod.cost_price
+                    : 0;
+                const initFF =
+                  defaultPeriod.ff !== undefined ? defaultPeriod.ff : 0;
+
+                setCostValue(initCost);
+                setFFValue(initFF);
+
+                // Сохраняем начальные значения как сохраненные
+                setSavedCostValue(initCost);
+                setSavedFFValue(initFF);
+
                 if (defaultPeriod.sizes && defaultPeriod.sizes.length > 0) {
                   setSizesState(defaultPeriod.sizes);
                 } else {
@@ -195,12 +214,20 @@ const CollapsibleForm = ({
           } else {
             // Если нет целевого периода, устанавливаем базовый период как выбранный по умолчанию
             if (defaultPeriod) {
-              if (defaultPeriod.cost_price !== undefined) {
-                setCostValue(defaultPeriod.cost_price);
-              }
-              if (defaultPeriod.ff !== undefined) {
-                setFFValue(defaultPeriod.ff);
-              }
+              const initCost =
+                defaultPeriod.cost_price !== undefined
+                  ? defaultPeriod.cost_price
+                  : 0;
+              const initFF =
+                defaultPeriod.ff !== undefined ? defaultPeriod.ff : 0;
+
+              setCostValue(initCost);
+              setFFValue(initFF);
+
+              // Сохраняем начальные значения как сохраненные
+              setSavedCostValue(initCost);
+              setSavedFFValue(initFF);
+
               if (defaultPeriod.sizes && defaultPeriod.sizes.length > 0) {
                 setSizesState(defaultPeriod.sizes);
               } else {
@@ -219,8 +246,12 @@ const CollapsibleForm = ({
         } else {
           // Если периодов нет, используем переданные значения
           setPeriods([]);
-          setCostValue(cost || 0);
-          setFFValue(ff || 0);
+          const initCost = cost || 0;
+          const initFF = ff || 0;
+          setCostValue(initCost);
+          setFFValue(initFF);
+          setSavedCostValue(initCost);
+          setSavedFFValue(initFF);
           setSizesState(sizes || []);
         }
       } catch (error) {
@@ -278,8 +309,47 @@ const CollapsibleForm = ({
     }
   };
 
+  // Функция для проверки наличия несохраненных изменений
+  const hasUnsavedChanges = () => {
+    if (savedCostValue === null || savedFFValue === null) return false;
+    return savedCostValue !== costValue || savedFFValue !== ffValue;
+  };
+
   const handleAddPeriod = async (dateRange) => {
     if (!dateRange?.from || !dateRange?.to) return;
+
+    // Проверяем наличие несохраненных изменений
+    if (hasUnsavedChanges()) {
+      showMessage(
+        "error",
+        "Сначала сохраните изменения перед созданием новой даты!"
+      );
+      return;
+    }
+
+    // Валидация: проверяем, что себестоимость и ФФ не равны нулю или пустым значениям
+    const costIsValid =
+      costValue !== null &&
+      costValue !== undefined &&
+      costValue !== 0 &&
+      !isNaN(costValue);
+    const ffIsValid =
+      ffValue !== null &&
+      ffValue !== undefined &&
+      ffValue !== 0 &&
+      !isNaN(ffValue);
+
+    if (!costIsValid || !ffIsValid) {
+      setValidationError(true);
+      showMessage(
+        "error",
+        "Перед созданием нового периода заполните себестоимость и фулфилмент!"
+      );
+      return;
+    }
+
+    // Очищаем ошибку валидации, если валидация прошла успешно
+    setValidationError(false);
 
     try {
       const userInfo = JSON.parse(localStorage.getItem("userInfo"));
@@ -342,6 +412,9 @@ const CollapsibleForm = ({
           // Сбрасываем значения формы на нули для нового периода
           setCostValue(0);
           setFFValue(0);
+          // Сохраняем нулевые значения как сохраненные для нового периода
+          setSavedCostValue(0);
+          setSavedFFValue(0);
           setSizesState(
             sizesState && sizesState.length > 0
               ? sizesState.map((size) => ({
@@ -356,6 +429,7 @@ const CollapsibleForm = ({
 
       setTempDateRange({ from: null, to: null });
       setIsOpenFrom(false);
+      setValidationError(false); // Очищаем ошибку валидации после успешного создания
 
       showMessage("success", "Период успешно добавлен!");
 
@@ -423,14 +497,20 @@ const CollapsibleForm = ({
 
   const handlePeriodClick = async (periodItem, periodKey) => {
     setSelectedValue(periodKey);
+    setValidationError(false); // Очищаем ошибку валидации при выборе другого периода
 
     // Обновляем данные о себестоимости и ФФ при выборе периода
-    if (periodItem.cost_price !== undefined) {
-      setCostValue(periodItem.cost_price);
-    }
-    if (periodItem.ff !== undefined) {
-      setFFValue(periodItem.ff);
-    }
+    const newCostValue =
+      periodItem.cost_price !== undefined ? periodItem.cost_price : 0;
+    const newFFValue = periodItem.ff !== undefined ? periodItem.ff : 0;
+
+    setCostValue(newCostValue);
+    setFFValue(newFFValue);
+
+    // Сохраняем значения как сохраненные при выборе периода
+    setSavedCostValue(newCostValue);
+    setSavedFFValue(newFFValue);
+
     if (periodItem.sizes && periodItem.sizes.length > 0) {
       setSizesState(periodItem.sizes);
     } else {
@@ -530,12 +610,18 @@ const CollapsibleForm = ({
           if (currentPeriodExists) {
             // Если период все еще существует, остаемся на нем
             setSelectedValue(currentSelectedValue);
-            if (currentPeriodExists.cost_price !== undefined) {
-              setCostValue(currentPeriodExists.cost_price);
-            }
-            if (currentPeriodExists.ff !== undefined) {
-              setFFValue(currentPeriodExists.ff);
-            }
+            const savedCost =
+              currentPeriodExists.cost_price !== undefined
+                ? currentPeriodExists.cost_price
+                : 0;
+            const savedFF =
+              currentPeriodExists.ff !== undefined ? currentPeriodExists.ff : 0;
+
+            setCostValue(savedCost);
+            setFFValue(savedFF);
+            setSavedCostValue(savedCost);
+            setSavedFFValue(savedFF);
+
             if (
               currentPeriodExists.sizes &&
               currentPeriodExists.sizes.length > 0
@@ -560,12 +646,17 @@ const CollapsibleForm = ({
               setSelectedValue(firstPeriodKey);
 
               // Обновляем данные для выбранного периода
-              if (firstPeriod.cost_price !== undefined) {
-                setCostValue(firstPeriod.cost_price);
-              }
-              if (firstPeriod.ff !== undefined) {
-                setFFValue(firstPeriod.ff);
-              }
+              const savedCost =
+                firstPeriod.cost_price !== undefined
+                  ? firstPeriod.cost_price
+                  : 0;
+              const savedFF = firstPeriod.ff !== undefined ? firstPeriod.ff : 0;
+
+              setCostValue(savedCost);
+              setFFValue(savedFF);
+              setSavedCostValue(savedCost);
+              setSavedFFValue(savedFF);
+
               if (firstPeriod.sizes && firstPeriod.sizes.length > 0) {
                 setSizesState(firstPeriod.sizes);
               } else {
@@ -684,12 +775,20 @@ const CollapsibleForm = ({
 
           if (currentPeriodExists) {
             // Обновляем данные для текущего выбранного периода
-            if (currentPeriodExists.cost_price !== undefined) {
-              setCostValue(currentPeriodExists.cost_price);
-            }
-            if (currentPeriodExists.ff !== undefined) {
-              setFFValue(currentPeriodExists.ff);
-            }
+            const savedCost =
+              currentPeriodExists.cost_price !== undefined
+                ? currentPeriodExists.cost_price
+                : 0;
+            const savedFF =
+              currentPeriodExists.ff !== undefined ? currentPeriodExists.ff : 0;
+
+            setCostValue(savedCost);
+            setFFValue(savedFF);
+
+            // Сохраняем значения как сохраненные после успешного обновления
+            setSavedCostValue(savedCost);
+            setSavedFFValue(savedFF);
+
             if (
               currentPeriodExists.sizes &&
               currentPeriodExists.sizes.length > 0
@@ -881,9 +980,23 @@ const CollapsibleForm = ({
                       Себестоимость (общая), ₽
                     </label>
                     <Input
-                      className="w-full h-[30px] text-[#6C7A99]"
+                      className={`w-full h-[30px] text-[#6C7A99] transition-all duration-300 ease-in-out ${
+                        validationError
+                          ? "border-red-500! border! focus:border-red-500! focus:ring-red-500!"
+                          : ""
+                      }`}
                       value={costValue || 0}
-                      onChange={(e) => setCostValue(parseFloat(e.target.value))}
+                      onChange={(e) => {
+                        const value =
+                          e.target.value === ""
+                            ? 0
+                            : parseFloat(e.target.value) || 0;
+                        setCostValue(value);
+                        // Очищаем ошибку валидации при изменении значения
+                        if (validationError) {
+                          setValidationError(false);
+                        }
+                      }}
                       placeholder={"—"}
                     />
                   </div>
@@ -893,9 +1006,23 @@ const CollapsibleForm = ({
                       ФФ (общий), ₽
                     </label>
                     <Input
-                      className="w-full h-[30px] text-[#6C7A99]"
+                      className={`w-full h-[30px] text-[#6C7A99] transition-all duration-300 ease-in-out ${
+                        validationError
+                          ? "border-red-500! border! focus:border-red-500! focus:ring-red-500!"
+                          : ""
+                      }`}
                       value={ffValue || 0}
-                      onChange={(e) => setFFValue(parseFloat(e.target.value))}
+                      onChange={(e) => {
+                        const value =
+                          e.target.value === ""
+                            ? 0
+                            : parseFloat(e.target.value) || 0;
+                        setFFValue(value);
+                        // Очищаем ошибку валидации при изменении значения
+                        if (validationError) {
+                          setValidationError(false);
+                        }
+                      }}
                       placeholder={"—"}
                     />
                   </div>
@@ -1134,13 +1261,26 @@ const CollapsibleForm = ({
             </div>
           </div>
           <div className="xl:hidden md:flex flex justify-end px-5 pt-2 max-sm:justify-center max-sm:px-4">
-            <Button
-              className="px-4"
-              name={"Сохранить изменения"}
-              // width={width <= 640 ? "100%" : "160px"}
-              height="36px"
-              onClick={handleUpdate}
-            />
+            <div className="relative">
+              {hasUnsavedChanges() && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-orange-400 rounded-full animate-pulse ring-2 ring-white"></span>
+              )}
+              <Button
+                className={`px-4 transition-all duration-300 ${
+                  hasUnsavedChanges()
+                    ? "ring-2 ring-orange-400 ring-offset-1 shadow-md"
+                    : ""
+                }`}
+                name={
+                  hasUnsavedChanges()
+                    ? "Сохранить изменения"
+                    : "Сохранить изменения"
+                }
+                // width={width <= 640 ? "100%" : "160px"}
+                height="36px"
+                onClick={handleUpdate}
+              />
+            </div>
           </div>
         </div>
         <div className="xl:block md:hidden hidden">
@@ -1165,13 +1305,26 @@ const CollapsibleForm = ({
                 </h3>
               </div>
             </div>
-            <Button
-              className="px-4"
-              name={"Сохранить изменения"}
-              // width={"180px"}
-              height="36px"
-              onClick={handleUpdate}
-            />
+            <div className="relative">
+              {hasUnsavedChanges() && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-orange-400 rounded-full animate-pulse ring-2 ring-white"></span>
+              )}
+              <Button
+                className={`px-4 transition-all duration-300 ${
+                  hasUnsavedChanges()
+                    ? "ring-2 ring-orange-400 ring-offset-1 shadow-md"
+                    : ""
+                }`}
+                name={
+                  hasUnsavedChanges()
+                    ? "Сохранить изменения"
+                    : "Сохранить изменения"
+                }
+                // width={"180px"}
+                height="36px"
+                onClick={handleUpdate}
+              />
+            </div>
           </div>
         </div>
       </SmoothExpand>

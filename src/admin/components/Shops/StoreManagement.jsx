@@ -143,22 +143,47 @@ export const StoreManagement = ({
         import.meta.env.VITE_BASE_URL
       }/v1/users/${userId}/shops/self`;
 
-      const response = await axios.post(
-        baseUrl,
-        {
-          user_id: userId,
-          api_key: addedApiKey,
-        },
-        {
-          headers: {
-            Authorization: token,
-            "Content-Type": "application/json",
+      // МОК: "123" = успех, "test" = ошибка
+      let response;
+      if (addedApiKey === "test_success" || addedApiKey === "test_error") {
+        const isSuccess = addedApiKey === "test_success";
+        response = {
+          data: {
+            shops: [
+              ...shopsData,
+              {
+                id: Date.now(),
+                shop_name: `Мок (${isSuccess ? "успех" : "ошибка"})`,
+                api_key: addedApiKey,
+                stats: {
+                  analytics: isSuccess,
+                  content: isSuccess,
+                  stats: isSuccess,
+                  advert: isSuccess,
+                  supplies: isSuccess,
+                },
+              },
+            ],
           },
-          params: {
+        };
+      } else {
+        response = await axios.post(
+          baseUrl,
+          {
             user_id: userId,
+            api_key: addedApiKey,
           },
-        }
-      );
+          {
+            headers: {
+              Authorization: token,
+              "Content-Type": "application/json",
+            },
+            params: {
+              user_id: userId,
+            },
+          }
+        );
+      }
 
       // Обновить локальное состояние данными из ответа
       let updatedShops = [];

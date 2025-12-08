@@ -1,0 +1,38 @@
+/* Стили для скроллбара периодов (как в таблице) */
+.notifications-scroll-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.notifications-scroll-container::-webkit-scrollbar-track {
+  background-color: #e3e8f5;
+  border-radius: 4px;
+}
+
+.notifications-scroll-container::-webkit-scrollbar-thumb {
+  background-color: #3f6be8;
+  border-radius: 4px;
+  border: 1px solid #f1f5f9;
+}
+
+.notifications-scroll-container::-webkit-scrollbar-thumb:hover {
+  background-color: #2563eb;
+}
+
+/* Анимация покачивания кнопки уведомлений при наличии уведомлений */
+@keyframes bell-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+.bell-shake-animation {
+  animation: bell-shake 1s ease-in-out infinite;
+  transform-origin: center center;
+}

@@ -1,0 +1,42 @@
+.mp-loading-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* background: rgba(255, 255, 255, 0.6); */
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+}
+
+.mp-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-radius: 12px;
+  /* background: #ffffff; */
+  box-shadow: 0 8px 24px rgba(25, 42, 70, 0.12);
+}
+
+.mp-spinner {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 6px solid #e6e9ef;
+  border-top-color: #2563eb; /* blue */
+  animation: mp-spin 1s linear infinite;
+}
+
+.mp-loading-text {
+  font-size: 16px;
+  color: #1f2a44;
+  font-weight: 600;
+}
+
+@keyframes mp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

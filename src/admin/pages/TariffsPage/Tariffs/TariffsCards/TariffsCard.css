@@ -1,0 +1,28 @@
+/* Анимация смены цены */
+@keyframes priceChange {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.price-animate {
+  animation: priceChange 0.6s ease-in-out;
+}
+
+/* Дополнительные эффекты для плавности */
+.price-container {
+  transition: all 0.5s ease-in-out;
+}
+
+.price-text {
+  transition: all 0.5s ease-in-out;
+}

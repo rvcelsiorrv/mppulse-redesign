@@ -1,0 +1,584 @@
+import { useState, useEffect, useContext, useRef } from "react";
+import { ShopContext } from "../../providers/ShopContext.jsx";
+import Chart from "react-apexcharts";
+import { useViewport } from "../../hooks/use-viewport";
+import axios from "axios";
+
+const BigChart = ({ startDate, endDate, selectedArticle }) => {
+  const [activeChart, setActiveChart] = useState(
+    location.pathname.includes("/advertising") ? "Реклама" : "Прибыль"
+  );
+  const [_, width] = useViewport();
+  const [chartData, setChartData] = useState([]);
+  const [dates, setDates] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [noData, setNoData] = useState(false);
+  const [userId, setUserId] = useState(null);
+  // Таймер для дебаунсинга
+  const debounceTimerRef = useRef(null);
+
+  // Функция для получения userId из localStorage
+  const getUserIdFromStorage = () => {
+    try {
+      const userInfo = localStorage.getItem("userInfo");
+      if (userInfo) {
+        const userData = JSON.parse(userInfo);
+        return userData.id;
+      }
+    } catch (error) {}
+    return null;
+  };
+
+  // Функция для получения дат по умолчанию
+  const getDefaultDates = () => {
+    return {
+      startDate: "2025-09-01",
+      endDate: "2025-10-06",
+    };
+  };
+
+  // Используем переданные даты или даты по умолчанию
+  const actualStartDate = startDate || getDefaultDates().startDate;
+  const actualEndDate = endDate || getDefaultDates().endDate;
+
+  // Маппинг типов графиков на ключи данных
+  const chartTypeMapping = {
+    Прибыль: "clear_profit",
+    Продажи: "total_sales",
+    Заказы: "orders_sum",
+    Реклама: "advert_sum",
+    ДРР: "drr",
+  };
+
+  // Маппинг единиц измерения для каждого типа графика
+  const chartUnitsMapping = {
+    Прибыль: "₽",
+    Продажи: "₽",
+    Заказы: "₽",
+    Реклама: "₽",
+    ДРР: "%",
+  };
+
+  // Маппинг названий графиков для каждого типа
+  const chartTitleMapping = {
+    Прибыль: "Динамика чистой прибыли",
+    Продажи: "Динамика продаж",
+    Заказы: "Динамика заказов",
+    Реклама: "Динамика рекламы",
+    ДРР: "Динамика ДРР",
+  };
+
+  // Функция для форматирования даты в формат dd.mm.yyyy
+  const formatDateToDDMMYYYY = (dateString) => {
+    if (!dateString) return dateString;
+
+    // Парсим дату в формате YYYY-MM-DD
+    const [year, month, day] = dateString.split("-");
+
+    // Форматируем в dd.mm.yyyy
+    return `${day}.${month}.${year}`;
+  };
+
+  const { selectedShop } = useContext(ShopContext);
+
+  // Функция для получения данных с сервера
+  const fetchChartData = async () => {
+    if (!userId) {
+      return;
+    }
+
+    if (!actualStartDate || !actualEndDate) {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setNoData(false);
+
+    try {
+      const token =
+        localStorage.getItem("authToken") || localStorage.getItem("token");
+
+      // Проверяем localStorage для выбранных артикулов (fallback)
+      // Определяем ключ в зависимости от текущей страницы
+      const pageId = location.pathname.includes("/advertising")
+        ? "advertising"
+        : "dashboard";
+      const storageKey = `selectedArticles_${
+        selectedShop || "default"
+      }_${pageId}`;
+      const savedArticlesData = localStorage.getItem(storageKey);
+      let articlesFromLocalStorage = [];
+
+      if (savedArticlesData) {
+        try {
+          const parsed = JSON.parse(savedArticlesData);
+          // Поддерживаем старый формат (только массив значений)
+          if (Array.isArray(parsed)) {
+            articlesFromLocalStorage = parsed;
+          } else if (parsed.values) {
+            articlesFromLocalStorage = parsed.values || [];
+          }
+        } catch (e) {
+          console.error("Ошибка при парсинге данных из localStorage:", e);
+        }
+      }
+
+      // Используем selectedArticle из параметров, если они есть, иначе берем из localStorage
+      let articlesToUse = undefined;
+      let dataSource = "none";
+      if (Array.isArray(selectedArticle) && selectedArticle.length > 0) {
+        articlesToUse = selectedArticle;
+        dataSource = "context";
+      } else if (
+        selectedArticle &&
+        selectedArticle !== "all" &&
+        !Array.isArray(selectedArticle)
+      ) {
+        articlesToUse = selectedArticle;
+        dataSource = "context";
+      } else if (articlesFromLocalStorage.length > 0) {
+        articlesToUse = articlesFromLocalStorage;
+        dataSource = "localStorage";
+      }
+
+      // Логируем информацию перед формированием запроса
+      const pageName = location.pathname.includes("/advertising")
+        ? "РЕКЛАМА"
+        : "ДАШБОРД";
+      console.log(`=== ${pageName}: BigChart - ПЕРЕД ЗАПРОСОМ ===`);
+      console.log("📊 Компонент: BigChart");
+      console.log(
+        "📥 Данные из параметров (selectedArticle):",
+        selectedArticle
+      );
+      console.log("💾 Данные из localStorage:", {
+        storageKey,
+        articlesFromLocalStorage,
+        rawData: savedArticlesData,
+      });
+      console.log("✅ Используемые артикулы (articlesToUse):", articlesToUse);
+      console.log("📍 Источник данных:", dataSource);
+
+      const url = `/api/v1/users/${userId}/wb/daily-reports`;
+
+      const baseParams = {
+        user_id: userId,
+        start_date: actualStartDate,
+        end_date: actualEndDate,
+        ...(selectedShop ? { shop_id: selectedShop } : {}),
+      };
+
+      let productParams = {};
+      if (Array.isArray(articlesToUse) && articlesToUse.length > 0) {
+        productParams = { products_ids: articlesToUse };
+      } else if (
+        articlesToUse &&
+        articlesToUse !== "all" &&
+        !Array.isArray(articlesToUse)
+      ) {
+        productParams = { products_ids: [articlesToUse] };
+      }
+
+      const requestParams = { ...baseParams, ...productParams };
+
+      console.log("🔧 Параметры запроса:", requestParams);
+      console.log("📤 URL запроса:", url);
+      console.log("==========================================");
+      // const requestParams = {
+      //   user_id: userId,
+      //   start_date: actualStartDate,
+      //   end_date: actualEndDate,
+      //   products_ids: selectedArticle,
+      // };
+      // if (selectedShop) {
+      //   requestParams.shop_id = selectedShop;
+      // }
+      // if (vendorCode) {
+      //   requestParams.vendor_code = vendorCode;
+      // }
+
+      const response = await axios.get(url, {
+        params: requestParams,
+        headers: {
+          Authorization: token,
+        },
+        paramsSerializer: (params) => {
+          const searchParams = new URLSearchParams();
+          Object.entries(params).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              value.forEach((v) => searchParams.append(key, v));
+            } else if (value !== undefined && value !== null && value !== "") {
+              searchParams.append(key, value);
+            }
+          });
+          return searchParams.toString();
+        },
+      });
+
+      const data = response.data;
+
+      // Проверяем, если сервер вернул "No data"
+      if (data && typeof data === "object" && data.chart === "No data") {
+        setNoData(true);
+        setChartData([]);
+        setDates([]);
+        return;
+      }
+
+      // Сбрасываем флаг отсутствия данных
+      setNoData(false);
+
+      // Группируем данные по дате и суммируем значения
+      const groupedData = {};
+      data.forEach((item) => {
+        const date = item.report_date;
+        if (!groupedData[date]) {
+          groupedData[date] = {
+            date: date,
+            clear_profit: 0,
+            total_sales: 0,
+            orders_sum: 0,
+            advert_sum: 0,
+            drr: 0,
+          };
+        }
+
+        // Суммируем значения для каждого типа
+        Object.keys(chartTypeMapping).forEach((chartType) => {
+          const key = chartTypeMapping[chartType];
+          const value = parseFloat(item[key]) || 0;
+          groupedData[date][key] =
+            Math.round((groupedData[date][key] + value) * 100) / 100;
+        });
+      });
+
+      // Сортируем данные по дате
+      const sortedData = Object.values(groupedData).sort(
+        (a, b) => new Date(a.date) - new Date(b.date)
+      );
+
+      // Извлекаем даты и значения для текущего типа графика
+      const dates = sortedData.map((item) => item.date);
+      const values = sortedData.map(
+        (item) => item[chartTypeMapping[activeChart]]
+      );
+
+      setDates(dates);
+      setChartData(values);
+    } catch (err) {
+      setError(`Ошибка загрузки данных: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Получаем userId из localStorage при монтировании компонента
+  useEffect(() => {
+    const storedUserId = getUserIdFromStorage();
+    if (storedUserId) {
+      setUserId(storedUserId);
+    }
+  }, []);
+
+  // Загружаем данные при изменении параметров или типа графика
+  useEffect(() => {
+    if (!userId) {
+      return;
+    }
+
+    // Очищаем предыдущий таймер
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Добавляем дебаунсинг для запросов
+    debounceTimerRef.current = setTimeout(() => {
+      fetchChartData();
+    }, 300);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [
+    userId,
+    actualStartDate,
+    actualEndDate,
+    activeChart,
+    selectedShop,
+    selectedArticle,
+  ]);
+
+  const options = {
+    chart: {
+      height: 350,
+      toolbar: {
+        show: false,
+      },
+      zoom: {
+        enabled: false,
+      },
+      offsetY: 0,
+      parentHeightOffset: 0,
+    },
+    tooltip: {
+      custom: function ({ series, seriesIndex, dataPointIndex, w }) {
+        const value = series[seriesIndex][dataPointIndex];
+        // Получаем дату из массива dates по индексу точки
+        const date = dates[dataPointIndex];
+        const formattedDate = formatDateToDDMMYYYY(date);
+        const unit = chartUnitsMapping[activeChart];
+
+        // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
+        const roundedValue = Math.floor(value);
+        const displayValue = roundedValue
+          .toString()
+          .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+        return `
+          <div style="
+            background: #f8f9fa;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #495057;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+          ">
+            <div style="margin-bottom: 4px; font-weight: 500;">${formattedDate}</div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="
+                width: 8px;
+                height: 8px;
+                background: #36A2EB;
+                border-radius: 50%;
+              "></div>
+              <span>${activeChart}: ${displayValue} ${unit}</span>
+            </div>
+          </div>
+        `;
+      },
+    },
+    stroke: {
+      curve: "smooth",
+      width: 2,
+      colors: ["#36A2EB"],
+    },
+    markers: {
+      size: 3,
+      colors: ["transparent"],
+      strokeColors: "#36A2EB",
+      strokeWidth: 3,
+      hover: {
+        size: 4,
+      },
+    },
+    xaxis: {
+      categories: dates,
+      tooltip: {
+        enabled: false,
+      },
+      labels: {
+        rotate: -45,
+        rotateAlways: true, // Всегда поворачивать метки
+        style: {
+          colors: "#6C7A99",
+          fontSize: "12px",
+        },
+      },
+      axisTicks: {
+        show: false,
+      },
+    },
+    yaxis: {
+      axisBorder: {
+        show: true,
+        color: "#E3E8F5",
+        width: 1,
+        offsetX: 0,
+        offsetY: 0,
+      },
+      axisTicks: {
+        show: true,
+        borderType: "solid",
+        color: "#E3E8F5",
+        width: 4,
+        offsetX: 0,
+        offsetY: 0,
+      },
+      labels: {
+        formatter: function (value) {
+          // Округляем до 2 знаков после запятой и форматируем только целую часть
+          const rounded = Math.round(value * 100) / 100;
+          const parts = rounded.toString().split(".");
+          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+          return parts.join(".");
+        },
+        style: {
+          colors: "#6C7A99",
+          fontSize: "12px",
+        },
+      },
+    },
+    grid: {
+      borderColor: "#E3E8F5",
+      padding: {
+        top: 0,
+        right: 10,
+        left: 20,
+        bottom: 10,
+      },
+    },
+    colors: ["#36A2EB"],
+    responsive: [
+      {
+        breakpoint: 640,
+        options: {
+          chart: {
+            height: 350,
+          },
+          xaxis: {
+            labels: {
+              rotate: -45,
+              style: {
+                fontSize: "8px",
+              },
+            },
+          },
+          yaxis: {
+            labels: {
+              style: {
+                fontSize: "8px",
+              },
+            },
+          },
+        },
+      },
+    ],
+  };
+
+  const series = [
+    {
+      name: activeChart,
+      data: chartData,
+    },
+  ];
+  // max-w-[1020px] max-lg:max-w-[672px] max-sm:max-w-[350px] max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]
+  return (
+    <div
+      className="bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] 
+      min-[1920px]:h-[554px]
+      max-[1920px]:h-[554px]
+      max-lg:max-h-[404px] max-sm:max-h-[418px] min-w-0 overflow-hidden"
+    >
+      <div className="flex justify-between px-5 pt-5 items-center max-sm:flex-wrap max-sm:gap-y-[14px] max-sm:justify-center max-sm:pt-[12px] w-full max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]">
+        <span className="text-[14px] font-bold">
+          {chartTitleMapping[activeChart]}
+        </span>
+        {!location.pathname.includes("/advertising") && (
+          <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
+            <button
+              onClick={() => setActiveChart("Прибыль")}
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                activeChart === "Прибыль"
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border  cursor-pointer`}
+            >
+              Прибыль
+            </button>
+            <button
+              onClick={() => setActiveChart("Продажи")}
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                activeChart === "Продажи"
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border  cursor-pointer`}
+            >
+              Продажи
+            </button>
+            <button
+              onClick={() => setActiveChart("Заказы")}
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                activeChart === "Заказы"
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border  cursor-pointer`}
+            >
+              Заказы
+            </button>
+          </div>
+        )}
+        {location.pathname.includes("/advertising") && (
+          <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
+            <button
+              onClick={() => setActiveChart("Реклама")}
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                activeChart === "Реклама"
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border  cursor-pointer`}
+            >
+              Реклама
+            </button>
+            <button
+              onClick={() => setActiveChart("ДРР")}
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                activeChart === "ДРР"
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border  cursor-pointer`}
+            >
+              ДРР
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="max-sm:h-[350px]">
+        {loading ? (
+          <div
+            className="flex items-center justify-center"
+            style={{ height: width <= 640 ? 350 : width <= 1024 ? 395 : 535 }}
+          >
+            <div className="text-[#6C7A99]">Загрузка данных...</div>
+          </div>
+        ) : error ? (
+          <div
+            className="flex items-center justify-center"
+            style={{ height: width <= 640 ? 350 : width <= 1024 ? 395 : 535 }}
+          >
+            <div className="text-red-500">{error}</div>
+          </div>
+        ) : noData ? (
+          <div
+            className="flex items-center justify-center"
+            style={{ height: width <= 640 ? 350 : width <= 1024 ? 395 : 535 }}
+          >
+            <div className="text-[#6C7A99]">Нет данных для отображения</div>
+          </div>
+        ) : (
+          <Chart
+            options={options}
+            series={series}
+            type="line"
+            height={width <= 640 ? 350 : width <= 1024 ? 380 : 520}
+            className="px-5 overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:h-1
+                      [&::-webkit-scrollbar-track]:bg-[#E3E8F5]
+                      [&::-webkit-scrollbar-track]:mx-5        
+                      [&::-webkit-scrollbar-track]:rounded
+                      [&::-webkit-scrollbar-thumb]:bg-[#3F6BE8]
+                      [&::-webkit-scrollbar-thumb]:rounded
+                      [&::-webkit-scrollbar-thumb]:h-1
+                      scrollbar-thin 
+                      scrollbar-track-[#E3E8F5] 
+                      scrollbar-thumb-[#3F6BE8] 
+                      scrollbar-thumb-rounded max-sm:!min-h-[322px] max-sm:h-[320px]"
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default BigChart;

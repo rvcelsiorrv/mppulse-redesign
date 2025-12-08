@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "SF UI Display";
+  src: url("/fonts/sf-ui-display-light-58646b33e0551.woff") format("woff");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300;
+}
+@font-face {
+  font-family: "SF UI Display";
+  src: url("/fonts/sf-ui-display-medium-58646be638f96.woff") format("woff");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+}
+@font-face {
+  font-family: "SF UI Display";
+  src: url("/fonts/sf-ui-display-semibold-58646eddcae92.woff") format("woff");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+}
+@font-face {
+  font-family: "SF UI Display";
+  src: url("/fonts/sf-ui-display-bold-58646a511e3d9.woff") format("woff");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+}
+@font-face {
+  font-family: "SF UI Display";
+  src: url("/fonts/sf-ui-display-heavy-586470160b9e5.woff") format("woff");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+}
+@font-face {
+  font-family: "SF UI Display";
+  src: url("/fonts/sf-ui-display-black-58646a6b80d5a.woff") format("woff");
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+}
+
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.landing-root {
+  font-family: "SF UI Display", sans-serif !important; 
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  background-color: #f8f9fa !important;
+  color: black !important;
+  font-weight: 300 !important;
+ cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg width='20' height='24' viewBox='0 0 31 37' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M27.5322 17.8936L14.6777 21.1074L14.2188 21.2217L13.9863 21.6328L7.28418 33.46L1.52637 2.20703L27.5322 17.8936Z' fill='black' stroke='white' stroke-width='2.20339'/%3E%3C/svg%3E")
+      8 8,
+    auto;
+  user-select: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Контейнер для ограничения максимальной ширины контента */
+.content-container {
+  max-width: 1920px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.hero-section {
+  background-image: url("/src/landing/assets/hero-bg.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+  background-color: #f7f7f7;
+}
+
+.keyfunc-section {
+  background-color: #f7f7f7;
+}
+
+@media (min-width: 1400px) {
+  .keyfunc-section {
+    background-image: url("/src/landing/assets/keyfunc-bg.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-blend-mode: multiply;
+  }
+}
+
+.steps-and-rates-section {
+  background-image: linear-gradient(to right, #4c3aff, #49bcff),
+    url("/src/landing/assets/keyfunc-bg.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+}
+
+/* .steps-and-rates-section {
+  position: relative;
+}
+
+.steps-and-rates-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: linear-gradient(to left, #4c3aff, #49bcff),
+    url("/src/assets/keyfunc-bg.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+  transform: rotate(180deg);
+  z-index: -1;
+} */
+
+/* Базовый стиль свитча */
+.custom-switch.ant-switch {
+  min-width: 47.11px !important;
+  height: 25.21px !important;
+}
+
+/* Активное состояние */
+.custom-switch.ant-switch.ant-switch-checked {
+  background-color: #54c24e !important;
+}
+
+/* Позиция "ручки" при включении */
+.custom-switch.ant-switch.ant-switch-checked .ant-switch-handle {
+  left: calc(100% - 20px - 1px) !important;
+  top: calc(100% - 20px) !important;
+}
+
+.custom-switch .ant-switch-handle {
+  width: 15.92px !important;
+  height: 15.92px !important;
+}
+
+/* ===== Адаптив под 768px ===== */
+@media (min-width: 768px) and (max-width: 1600px) {
+  .custom-switch.ant-switch {
+    min-width: 47.11px !important;
+    height: 25.21px !important;
+  }
+
+  .custom-switch.ant-switch.ant-switch-checked .ant-switch-handle {
+    left: calc(100% - 18px - 2px) !important;
+    top: calc(100% - 18px - 2px) !important;
+  }
+
+  .custom-switch .ant-switch-handle {
+    width: 15.92px !important;
+    height: 15.92px !important;
+  }
+}
+
+/* ===== Адаптив под 360px ===== */
+@media (min-width: 360px) and (max-width: 767px) {
+  .custom-switch.ant-switch {
+    min-width: 35.75px !important;
+    height: 19.13px !important;
+  }
+
+  .custom-switch.ant-switch.ant-switch-checked .ant-switch-handle {
+    left: calc(100% - 13px - 2px) !important;
+    top: calc(100% - 14px - 1px) !important;
+  }
+
+  .custom-switch .ant-switch-handle {
+    width: 12.08px !important;
+    height: 12.08px !important;
+  }
+}
+@media (max-width: 767px) {
+  .ant-drawer-content-wrapper {
+    left: 0 !important;
+  }
+
+  .ant-drawer-content {
+    width: 101% !important;
+  }
+}
+
+.gradient-border {
+  background: linear-gradient(135deg, #4c3aff, #49bcff);
+  padding: 1.59px; /* толщина рамки */
+  border-radius: 16px;
+}
+
+.gradient-border .inner {
+  background: #fff; /* внутренний фон */
+  border-radius: 15px; /* чуть меньше радиуса */
+}
+
+/* Уменьшение размера курсора через CSS */
+/* * {
+  cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg width='20' height='24' viewBox='0 0 31 37' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M27.5322 17.8936L14.6777 21.1074L14.2188 21.2217L13.9863 21.6328L7.28418 33.46L1.52637 2.20703L27.5322 17.8936Z' fill='black' stroke='white' stroke-width='2.20339'/%3E%3C/svg%3E")
+      8 8,
+    auto;
+  user-select: none;
+} */
+
+.custom-switch:not(.ant-switch-checked) .ant-switch-handle::before {
+  transform: translateY(15%);
+}
+
+/* Когда свитч ВКЛЮЧЕН */
+.custom-switch.ant-switch-checked .ant-switch-handle::before {
+  transform: translateY(-4%);
+}

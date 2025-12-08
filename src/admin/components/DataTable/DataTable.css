@@ -1,0 +1,712 @@
+/* Контейнер таблицы */
+.data-table-container {
+  width: 100%;
+  background-color: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  border: 1px solid #e3e8f5;
+}
+
+/* Кастомные стили для скроллбаров */
+.data-table-wrapper::-webkit-scrollbar {
+  width: 6px !important; /* Вертикальный скроллбар - средняя толщина */
+  height: 8px !important; /* Горизонтальный скроллбар - оставляем как есть */
+}
+
+/* Дополнительные стили для принудительного применения */
+.data-table-wrapper::-webkit-scrollbar:vertical {
+  width: 8px !important;
+}
+
+.data-table-wrapper::-webkit-scrollbar:horizontal {
+  height: 8px !important;
+}
+
+/* Принудительное применение для всех элементов внутри wrapper */
+.data-table-wrapper *::-webkit-scrollbar {
+  width: 8px !important;
+  height: 8px !important;
+}
+
+.data-table-wrapper *::-webkit-scrollbar:vertical {
+  width: 8px !important;
+}
+
+.data-table-wrapper *::-webkit-scrollbar:horizontal {
+  height: 8px !important;
+}
+
+.data-table-wrapper::-webkit-scrollbar-track {
+  background-color: #e3e8f5;
+  border-radius: 4px;
+}
+
+.data-table-wrapper::-webkit-scrollbar-thumb {
+  background-color: #3f6be8;
+  border-radius: 4px;
+  border: 1px solid #f1f5f9;
+}
+
+.data-table-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: #2563eb;
+}
+
+/* Header таблицы */
+.data-table-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e3e8f5;
+  background-color: #f9fafb;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+/* Footer таблицы */
+.data-table-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #e3e8f5;
+  background-color: #f9fafb;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+/* Обертка для скролла */
+.data-table-wrapper {
+  position: relative;
+  overflow-y: auto; /* Вертикальный скролл при необходимости */
+  border-radius: 0.5rem !important;
+  width: 100% !important; /* Ширина контейнера */
+  min-width: 0; /* Позволяем сжиматься */
+}
+
+/* Основная таблица */
+.data-table {
+  width: auto !important; /* Автоматическая ширина по содержимому */
+  min-width: 100% !important; /* Минимум - ширина контейнера */
+  border-collapse: collapse;
+  border-radius: 0.5rem !important;
+  table-layout: fixed; /* Фиксированная раскладка предотвращает дрейф ширин */
+}
+
+/* Фиксированная шапка таблицы */
+.data-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* Тень для заголовка при включенном вертикальном скролле или динамической высоте */
+.data-table-wrapper[data-enable-vertical-scroll="true"] .data-table thead {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Заголовки столбцов */
+.data-table-th {
+  height: 32px;
+  line-height: 16px;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  background-color: #f7f9fd;
+  border-bottom: 1px solid #e3e8f5;
+  user-select: none;
+  white-space: nowrap; /* Предотвращаем перенос текста */
+  /* Убираем overflow и text-overflow чтобы показать весь текст */
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.data-table-th.sortable {
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+}
+
+.data-table-th.sortable:hover {
+  background-color: #f3f4f6;
+}
+
+.data-table-th-select {
+  width: 3rem;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: #f7f9fd;
+}
+
+.data-table-th-content {
+  display: flex;
+  align-items: center;
+  /* gap: 0.5rem; */
+}
+
+/* .data-table-th-text {
+  flex: 1;
+} */
+
+/* Иконки в заголовках */
+.data-table-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.75rem;
+  font-weight: bold;
+  color: white;
+  background-color: #3b82f6;
+  border-radius: 50%;
+  cursor: help;
+}
+
+.data-table-sort-icon {
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+.data-table-th.sortable:hover .data-table-sort-icon {
+  color: #4b5563;
+}
+
+/* Строки таблицы */
+.data-table-row {
+  border-bottom: 1px solid #e3e8f5;
+  transition: background-color 0.15s ease-in-out;
+  background-color: #ffffff;
+}
+
+.data-table-row:hover {
+  background-color: #f9fafb;
+}
+
+.data-table-row.selected {
+  background-color: #eff6ff;
+}
+
+/* Стили для кликабельных строк */
+.data-table-row.cursor-pointer {
+  cursor: pointer;
+}
+
+.data-table-row.cursor-pointer:hover {
+  background-color: #f3f4f6;
+}
+
+.data-table-row.cursor-pointer:active {
+  background-color: #e5e7eb;
+}
+
+/* Ячейки */
+.data-table-td {
+  padding: 4.2px 12px;
+  height: 41.3px;
+  max-height: 41.3px;
+  font-size: 14px;
+  color: #6c7a99;
+  white-space: nowrap; /* Предотвращаем перенос текста */
+  /* Убираем overflow и text-overflow чтобы показать весь текст */
+  overflow: hidden; /* предотвращает выступание содержимого под липкими ячейками */
+  text-overflow: ellipsis;
+}
+
+.data-table-td-select {
+  width: 3rem;
+  text-align: center;
+}
+
+/* Стили для выравнивания контента */
+.data-table-td.text-left {
+  text-align: left;
+}
+
+.data-table-td.text-center {
+  text-align: center;
+}
+
+.data-table-td.text-right {
+  text-align: right;
+}
+
+/* Стили для различных типов данных */
+.data-table-td.number {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", Menlo, monospace;
+  text-align: right;
+}
+
+.data-table-td.currency {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", Menlo, monospace;
+  text-align: right;
+}
+
+.data-table-td.percentage {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", Menlo, monospace;
+  text-align: right;
+}
+
+.data-table-td.date {
+  text-align: right;
+}
+
+/* Анимации */
+.data-table-row {
+  transition: all 0.15s ease-in-out;
+}
+
+.data-table-th.sortable {
+  transition: all 0.15s ease-in-out;
+}
+
+/* Фокус для доступности */
+.data-table-th.sortable:focus,
+.data-table-td:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Стили для пустого состояния */
+.data-table-empty {
+  text-align: center;
+  padding: 2rem 0;
+  color: #6b7280;
+}
+
+/* Overlay для пустого состояния */
+.data-table-empty-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255);
+  z-index: 20;
+  font-size: 16px;
+  color: #6c7a99;
+  font-weight: 300;
+  pointer-events: none;
+}
+
+/* Стили для загрузки */
+.data-table-loading {
+  text-align: center;
+  padding: 2rem 0;
+  color: #6b7280;
+}
+
+/* Стили для чекбоксов */
+.data-table-checkbox {
+  width: 1rem;
+  height: 1rem;
+  color: #3b82f6;
+  background-color: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+}
+
+.data-table-checkbox:checked {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.data-table-checkbox:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Мобильные стили для скролла */
+@media (max-width: 768px) {
+  .data-table-wrapper {
+    /* Включаем нативные скроллбары на мобильных */
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  .data-table-wrapper .react-custom-scrollbars-wrapper {
+    /* Отключаем кастомные скроллбары на мобильных */
+    overflow: auto !important;
+  }
+
+  .data-table-wrapper .react-custom-scrollbars-track {
+    display: none !important;
+  }
+
+  .data-table-wrapper .react-custom-scrollbars-thumb {
+    display: none !important;
+  }
+
+  /* Улучшаем touch-взаимодействие */
+  .data-table {
+    touch-action: pan-x pan-y;
+  }
+
+  .data-table-row {
+    touch-action: manipulation;
+  }
+}
+
+/* Дополнительные стили для touch устройств */
+@media (hover: none) and (pointer: coarse) {
+  .data-table-wrapper {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  .data-table-wrapper .react-custom-scrollbars-wrapper {
+    overflow: auto !important;
+  }
+
+  .data-table-wrapper .react-custom-scrollbars-track {
+    display: none !important;
+  }
+
+  .data-table-wrapper .react-custom-scrollbars-thumb {
+    display: none !important;
+  }
+}
+
+/* Дополнительные стили для улучшения touch-взаимодействия */
+.data-table-wrapper {
+  /* Улучшаем производительность скролла */
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
+
+/* Стили для предотвращения проблем с touch на iOS */
+@supports (-webkit-touch-callout: none) {
+  .data-table-wrapper {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Улучшаем отзывчивость на мобильных */
+@media (max-width: 768px) {
+  .data-table-td {
+    /* Увеличиваем область касания */
+    min-height: 44px;
+    padding: 8px 12px;
+    white-space: nowrap; /* Предотвращаем перенос текста */
+    /* Убираем overflow ограничения для мобильных */
+  }
+
+  /* Принудительно включаем горизонтальный скролл */
+  .data-table {
+    min-width: max-content; /* Позволяем таблице расширяться по содержимому */
+  }
+
+  /* Улучшаем видимость скроллбаров */
+  .data-table-wrapper::-webkit-scrollbar {
+    width: 8px !important; /* Вертикальный скроллбар - делаем тоньше */
+    height: 8px !important; /* Горизонтальный скроллбар - оставляем как есть */
+  }
+
+  .data-table-wrapper::-webkit-scrollbar:vertical {
+    width: 8px !important;
+  }
+
+  .data-table-wrapper::-webkit-scrollbar:horizontal {
+    height: 8px !important;
+  }
+
+  .data-table-wrapper *::-webkit-scrollbar {
+    width: 8px !important;
+    height: 8px !important;
+  }
+
+  .data-table-wrapper::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+
+  .data-table-wrapper::-webkit-scrollbar-thumb {
+    background: #3f6be8;
+    border-radius: 4px;
+  }
+
+  .data-table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: #2c5ce6;
+  }
+}
+
+/* Стили для пагинации */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  /* background-color: #f9fafb; */
+  /* border-top: 1px solid #e3e8f5; */
+  /* border-radius: 0 0 0.5rem 0.5rem; */
+
+  font-size: 14px;
+  color: #374151;
+}
+
+.pagination-info {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pagination-items-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.pagination-select {
+  padding: 4px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background-color: white;
+  font-size: 14px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.pagination-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+.pagination-navigation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e2e8f8;
+  background-color: #f7f9fd;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.pagination-nav:hover:not(:disabled) {
+  background-color: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+/* .pagination-nav:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+} */
+
+.pagination-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e2e8f8;
+  background-color: white;
+  color: #6c7a99;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.15s ease-in-out;
+}
+
+.pagination-page:hover {
+  background-color: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.pagination-page-active {
+  background-color: #3f6be8;
+  border-color: #3f6be8;
+  color: white;
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.pagination-page-active:hover {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.pagination-ellipsis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e2e8f8;
+  border-radius: 4px;
+  color: #406be7;
+  font-size: 15px;
+}
+
+/* Мобильные стили для пагинации */
+/* @media (max-width: 768px) {
+  .pagination-container {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .pagination-controls {
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .pagination-items-per-page {
+    justify-content: center;
+  }
+
+  .pagination-navigation {
+    justify-content: center;
+  }
+
+  .pagination-nav,
+  .pagination-page {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+} */
+
+/* Стили для контейнерного подхода с закрепленными столбцами */
+.data-table-wrapper {
+  display: flex !important;
+  position: relative;
+  overflow-y: auto !important;
+  overflow-x: hidden !important; /* Убираем горизонтальный скролл у основного контейнера */
+}
+
+.data-table-pinned-container {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background-color: white;
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  max-height: none;
+  flex-shrink: 0;
+  padding-bottom: 8px;
+  /* Скрываем скроллбары, но сохраняем функциональность */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.data-table-pinned-container::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+.data-table-main-container {
+  flex: 1;
+  overflow-x: auto !important; /* Горизонтальный скролл для основного контейнера */
+  overflow-y: auto !important; /* Вертикальный скролл для синхронизации */
+  max-height: none;
+}
+
+/* Кастомные скроллбары для основного контейнера */
+.data-table-main-container::-webkit-scrollbar {
+  height: 8px; /* Горизонтальный скроллбар */
+  width: 8px; /* Вертикальный скроллбар */
+}
+
+.data-table-main-container::-webkit-scrollbar-track {
+  background-color: #e3e8f5;
+  border-radius: 4px;
+}
+
+.data-table-main-container::-webkit-scrollbar-thumb {
+  background-color: #3f6be8;
+  border-radius: 4px;
+  border: 1px solid #f1f5f9;
+}
+
+.data-table-main-container::-webkit-scrollbar-thumb:hover {
+  background-color: #2563eb;
+}
+
+.data-table-pinned {
+  width: auto;
+  min-width: max-content;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+/* Фиксированная шапка закрепленной таблицы */
+.data-table-pinned thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1) !important; /* Тень для фиксированной шапки */
+}
+
+/* Стили для закрепленных столбцов */
+.data-table-th-pinned {
+  background-color: #f7f9fd !important;
+  /* border-right: 1px solid #e3e8f5; */
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1); /* Тень справа */
+}
+
+.data-table-td-pinned {
+  background-color: #ffffff;
+  /* border-right: 1px solid #e3e8f5; */
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+}
+
+.data-table-row:hover .data-table-td-pinned {
+  background-color: #f9fafb !important;
+}
+
+.data-table-row.selected .data-table-td-pinned {
+  background-color: #eff6ff !important;
+}
+
+/* Максимальный приоритет для скроллбаров */
+.data-table-wrapper::-webkit-scrollbar {
+  width: 8px !important;
+  height: 8px !important;
+}
+
+.data-table-wrapper::-webkit-scrollbar:vertical {
+  width: 8px !important;
+}
+
+.data-table-wrapper::-webkit-scrollbar:horizontal {
+  height: 8px !important;
+}
+
+/* Принудительное применение для всех дочерних элементов */
+.data-table-wrapper *::-webkit-scrollbar {
+  width: 8px !important;
+  height: 8px !important;
+}
+
+.data-table-wrapper *::-webkit-scrollbar:vertical {
+  width: 8px !important;
+}
+
+.data-table-wrapper *::-webkit-scrollbar:horizontal {
+  height: 8px !important;
+}

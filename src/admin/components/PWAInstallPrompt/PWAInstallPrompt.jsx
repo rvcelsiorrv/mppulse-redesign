@@ -1,0 +1,247 @@
+import React, { useState, useEffect } from "react";
+import Logo from "../../../../public/PWAlogo.svg";
+
+// Функции для работы с cookies (используются для iOS, так как localStorage разделен между PWA и Safari)
+const setCookie = (name, value, days = 365) => {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+};
+
+const getCookie = (name) => {
+  const nameEQ = name + "=";
+  const ca = document.cookie.split(";");
+  for (let i = 0; i < ca.length; i++) {
+    let c = ca[i];
+    while (c.charAt(0) === " ") c = c.substring(1, c.length);
+    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+  }
+  return null;
+};
+
+const PWAInstallPrompt = () => {
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+
+  useEffect(() => {
+    // Проверяем iOS
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    setIsIOS(iOS);
+
+    // Проверяем, установлено ли приложение
+    // На iOS используем cookies (общие для PWA и Safari), на других платформах - localStorage
+    const isInstalled = iOS
+      ? getCookie("pwa-installed") === "true"
+      : localStorage.getItem("pwa-installed") === "true";
+
+    if (isInstalled) return;
+
+    // Проверяем, не запущено ли приложение в Telegram
+    if (window.Telegram?.WebApp?.platform !== "unknown") {
+      return; // Не показываем в Telegram
+    }
+
+    // Проверяем, запущено ли приложение в standalone режиме
+    let standalone = false;
+
+    if (iOS) {
+      // Для iOS используем navigator.standalone - это самый надежный способ
+      // Проверяем строго на true (может быть boolean или undefined)
+      const navStandalone = window.navigator.standalone;
+      standalone = navStandalone === true || navStandalone === 1;
+
+      // Дополнительная проверка через matchMedia для iOS 16.4+
+      if (!standalone && window.matchMedia) {
+        try {
+          const mediaQuery = window.matchMedia("(display-mode: standalone)");
+          if (mediaQuery && mediaQuery.matches) {
+            standalone = true;
+          }
+        } catch (e) {
+          // Игнорируем ошибки
+        }
+      }
+
+      // Дополнительные признаки standalone режима на iOS:
+      // - отсутствие элементов интерфейса браузера
+      // - window.outerHeight === window.innerHeight (нет адресной строки)
+      if (!standalone && window.outerHeight === window.innerHeight) {
+        // Это может быть признаком полноэкранного режима
+        // Но не всегда означает standalone, поэтому используем как дополнительную проверку
+      }
+    } else {
+      // Для Android и других платформ используем matchMedia
+      if (window.matchMedia) {
+        try {
+          const mediaQuery = window.matchMedia("(display-mode: standalone)");
+          if (mediaQuery && mediaQuery.matches) {
+            standalone = true;
+          }
+        } catch (e) {
+          // Игнорируем ошибки
+        }
+      }
+    }
+
+    setIsStandalone(standalone);
+
+    if (standalone) {
+      // Если приложение уже установлено, записываем флаг
+      // На iOS используем cookies (общие для PWA и Safari), на других платформах - localStorage
+      if (iOS) {
+        setCookie("pwa-installed", "true");
+        console.log(
+          "PWA detected as installed (standalone mode), flag saved to cookie"
+        );
+      } else {
+        localStorage.setItem("pwa-installed", "true");
+        console.log(
+          "PWA detected as installed (standalone mode), flag saved to localStorage"
+        );
+      }
+      return;
+    }
+
+    // Для Android - слушаем событие beforeinstallprompt
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallPrompt(true);
+    };
+
+    // Для iOS - показываем инструкции
+    if (iOS) {
+      setShowInstallPrompt(true);
+    }
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+
+    // Слушаем событие установки (работает на Android)
+    window.addEventListener("appinstalled", () => {
+      if (iOS) {
+        setCookie("pwa-installed", "true");
+      } else {
+        localStorage.setItem("pwa-installed", "true");
+      }
+      setShowInstallPrompt(false);
+      setDeferredPrompt(null);
+    });
+
+    return () => {
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleBeforeInstallPrompt
+      );
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+
+      if (outcome === "accepted") {
+        // На Android используем localStorage
+        localStorage.setItem("pwa-installed", "true");
+      }
+
+      setDeferredPrompt(null);
+      setShowInstallPrompt(false);
+    }
+  };
+
+  const handleDismiss = () => {
+    setShowInstallPrompt(false);
+    // Не записываем в localStorage, чтобы показать снова позже
+  };
+
+  const handleDontShowAgain = () => {
+    // Записываем флаг, чтобы не показывать промпт снова
+    if (isIOS) {
+      setCookie("pwa-installed", "true");
+    } else {
+      localStorage.setItem("pwa-installed", "true");
+    }
+    setShowInstallPrompt(false);
+  };
+
+  if (!showInstallPrompt) return null;
+
+  return (
+    <div className="fixed top-0 left-1/2 transform -translate-x-1/2 z-50 w-full">
+      <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-4">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-2">
+              <img className="w-[46px] h-[46px]" src={Logo} alt="" />
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900 mb-2">
+                  Установить приложение
+                </h3>
+                {isIOS ? (
+                  <p className="text-xs text-gray-600">Для установки на iOS:</p>
+                ) : (
+                  <p className="text-xs text-gray-600">
+                    Установите приложение для быстрого доступа
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {isIOS && (
+              <div className="space-y-2 mb-3">
+                <div className="text-left space-y-1 text-xs text-gray-500">
+                  <p>1. Нажмите "Поделиться" внизу экрана</p>
+                  <p>2. Выберите "Добавить на главный экран"</p>
+                  <p>3. Нажмите "Добавить"</p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+              {!isIOS && (
+                <div className="flex space-x-2">
+                  <button
+                    onClick={handleInstallClick}
+                    className="px-3 py-1.5 text-xs font-medium bg-[#3F6BE8] text-white rounded hover:bg-blue-700 transition-colors"
+                  >
+                    Установить
+                  </button>
+                </div>
+              )}
+              <button
+                onClick={handleDontShowAgain}
+                className="text-xs text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                Не показывать снова
+              </button>
+            </div>
+          </div>
+
+          <button
+            onClick={handleDismiss}
+            className="ml-2 text-gray-400 hover:text-gray-600"
+          >
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default PWAInstallPrompt;

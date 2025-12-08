@@ -1,0 +1,4 @@
+#rsi-wrapper * {
+  all: revert;
+  font-family: inherit;
+}

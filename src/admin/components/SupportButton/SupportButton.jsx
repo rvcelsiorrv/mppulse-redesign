@@ -53,6 +53,7 @@ function SupportButton({
   const [videoUrl, setVideoUrl] = React.useState(null);
   const [notifications, setNotifications] = React.useState([]);
   const [notificationsCount, setNotificationsCount] = React.useState(0);
+  const [videoLoadError, setVideoLoadError] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof document === "undefined") {
@@ -262,7 +263,9 @@ function SupportButton({
           : "/v1/faq";
 
         const response = await axios.get(endpoint, {
-          params: { query: window.location.href },
+          params: {
+            query: window.location.href,
+          },
           // params: {
           //   query: "https://mppulse.ru/admin/settings/article-monitoring",
           // },
@@ -291,25 +294,191 @@ function SupportButton({
   React.useEffect(() => {
     if (!videoUrl) {
       setIsVideoVisible(false);
+      setVideoLoadError(false);
+    } else {
+      // Сбрасываем ошибку при изменении URL
+      setVideoLoadError(false);
     }
   }, [videoUrl]);
+
+  // Обработчик ошибки загрузки iframe через таймаут
+  React.useEffect(() => {
+    if (!isVideoVisible || !videoUrl) {
+      return;
+    }
+
+    // Проверяем загрузку через 5 секунд
+    const timeout = setTimeout(() => {
+      const iframe = document.querySelector(
+        'iframe[title="instruction-video"]'
+      );
+      if (iframe) {
+        try {
+          // Пытаемся проверить доступность iframe
+          // Если iframe из другого домена, это вызовет ошибку, но это нормально
+          const iframeDoc =
+            iframe.contentDocument || iframe.contentWindow?.document;
+          // Если iframe не загрузился или пустой, считаем это ошибкой
+          if (!iframeDoc && !videoLoadError) {
+            // Не устанавливаем ошибку сразу, так как cross-origin iframe всегда будет недоступен
+            // Вместо этого полагаемся на визуальную проверку
+          }
+        } catch (e) {
+          // Cross-origin iframe - это нормально, не считаем ошибкой
+        }
+      }
+    }, 5000);
+
+    return () => clearTimeout(timeout);
+  }, [isVideoVisible, videoUrl, videoLoadError]);
 
   const getEmbedUrl = React.useCallback((url) => {
     if (!url) return "";
 
-    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-    if (vimeoMatch) {
-      return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
+    // Нормализуем URL
+    const normalizedUrl = url.trim();
+
+    // Приоритет 1: Rutube (различные форматы)
+    // Rutube использует числовые ID (например: 53182297, 74632045)
+    // Также поддерживает приватные видео с токеном доступа
+
+    // Специальная обработка приватных видео Rutube
+    // Формат: https://rutube.ru/video/private/HASH/?p=TOKEN
+    if (normalizedUrl.includes("rutube.ru/video/private/")) {
+      // Извлекаем hash из пути
+      const privatePathMatch = normalizedUrl.match(
+        /rutube\.ru\/video\/private\/([a-zA-Z0-9_-]+)/
+      );
+
+      if (privatePathMatch && privatePathMatch[1]) {
+        const videoHash = privatePathMatch[1];
+        let token = null;
+
+        // Извлекаем токен из query параметров
+        try {
+          // Пытаемся использовать URL API
+          const fullUrl = normalizedUrl.startsWith("http")
+            ? normalizedUrl
+            : `https://${normalizedUrl}`;
+          const urlObj = new URL(fullUrl);
+          token = urlObj.searchParams.get("p");
+        } catch (e) {
+          // Если URL API не работает, используем regex
+          const tokenMatch = normalizedUrl.match(/[?&]p=([a-zA-Z0-9_-]+)/);
+          if (tokenMatch && tokenMatch[1]) {
+            token = tokenMatch[1];
+          }
+        }
+
+        const referer = encodeURIComponent(window.location.origin);
+
+        if (token) {
+          // Для приватных видео используем формат с токеном
+          return `https://rutube.ru/play/embed/${videoHash}?p=${token}&autoplay=1&referer=${referer}`;
+        } else {
+          // Если токена нет, но это приватное видео, все равно пытаемся использовать hash
+          return `https://rutube.ru/play/embed/${videoHash}?autoplay=1&referer=${referer}`;
+        }
+      }
     }
 
+    const rutubePatterns = [
+      // Стандартные форматы Rutube (ID может быть числовым или буквенно-цифровым)
+      // Исключаем "private" из обработки, так как это обрабатывается отдельно
+      /rutube\.ru\/video\/(?!private)([a-zA-Z0-9_-]+)/,
+      /rutube\.ru\/play\/embed\/([a-zA-Z0-9_-]+)/,
+      /rutube\.ru\/video\/embed\/([a-zA-Z0-9_-]+)/,
+      /rutube\.ru\/play\/([a-zA-Z0-9_-]+)/,
+      // С параметрами в URL (исключаем private)
+      /rutube\.ru\/video\/(?!private)([a-zA-Z0-9_-]+)(?:\/|\?|$)/,
+      /rutube\.ru\/play\/embed\/([a-zA-Z0-9_-]+)(?:\?|$)/,
+      // Короткие ссылки
+      /rutu\.be\/([a-zA-Z0-9_-]+)/,
+      // Числовые ID напрямую (если URL содержит только ID)
+      /^https?:\/\/rutube\.ru\/video\/(\d+)/,
+      /^https?:\/\/rutube\.ru\/play\/embed\/(\d+)/,
+    ];
+
+    for (const pattern of rutubePatterns) {
+      const rutubeMatch = normalizedUrl.match(pattern);
+      if (rutubeMatch && rutubeMatch[1] && rutubeMatch[1] !== "private") {
+        const videoId = rutubeMatch[1];
+        // Rutube embed URL с правильными параметрами
+        // Добавляем referer для корректной работы плеера
+        const referer = encodeURIComponent(window.location.origin);
+        return `https://rutube.ru/play/embed/${videoId}?autoplay=1&referer=${referer}`;
+      }
+    }
+
+    // Если URL содержит rutube.ru, но формат не распознан, пытаемся извлечь ID из пути
+    if (normalizedUrl.includes("rutube.ru")) {
+      // Пытаемся найти ID в различных частях URL (числовой или буквенно-цифровой)
+      const pathPatterns = [
+        /rutube\.ru\/video\/([a-zA-Z0-9_-]+)/,
+        /rutube\.ru\/play\/embed\/([a-zA-Z0-9_-]+)/,
+        /rutube\.ru\/play\/([a-zA-Z0-9_-]+)/,
+        /rutube\.ru\/[^\/]+\/([a-zA-Z0-9_-]+)/,
+        // Числовой ID
+        /rutube\.ru\/video\/(\d+)/,
+        /rutube\.ru\/play\/embed\/(\d+)/,
+      ];
+
+      for (const pattern of pathPatterns) {
+        const pathMatch = normalizedUrl.match(pattern);
+        if (pathMatch && pathMatch[1]) {
+          const videoId = pathMatch[1];
+          const referer = encodeURIComponent(window.location.origin);
+          return `https://rutube.ru/play/embed/${videoId}?autoplay=1&referer=${referer}`;
+        }
+      }
+
+      // Если это уже embed URL, возвращаем как есть, но добавляем referer если его нет
+      if (
+        normalizedUrl.includes("/play/embed/") ||
+        normalizedUrl.includes("/video/embed/")
+      ) {
+        const hasReferer = normalizedUrl.includes("referer=");
+        if (!hasReferer) {
+          const separator = normalizedUrl.includes("?") ? "&" : "?";
+          const referer = encodeURIComponent(window.location.origin);
+          return `${normalizedUrl}${separator}referer=${referer}`;
+        }
+        return normalizedUrl;
+      }
+
+      // Если ничего не помогло, но это точно Rutube URL, возвращаем как есть
+      return normalizedUrl;
+    }
+
+    // Приоритет 2: YouTube
     const youtubeMatch =
-      url.match(/youtube\.com\/watch\?v=([\w-]+)/) ||
-      url.match(/youtu\.be\/([\w-]+)/);
+      normalizedUrl.match(/youtube\.com\/watch\?v=([\w-]+)/) ||
+      normalizedUrl.match(/youtu\.be\/([\w-]+)/) ||
+      normalizedUrl.match(/youtube\.com\/embed\/([\w-]+)/);
     if (youtubeMatch) {
       return `https://www.youtube.com/embed/${youtubeMatch[1]}?autoplay=1`;
     }
 
-    return url;
+    // Приоритет 3: Vimeo
+    const vimeoMatch = normalizedUrl.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) {
+      return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
+    }
+
+    // Приоритет 4: Для неизвестных ссылок пытаемся использовать как Rutube embed
+    // Если URL похож на прямой ссылку на видео или неизвестный формат,
+    // пробуем использовать Rutube embed API (если это возможно)
+    // Но если это явно не Rutube ссылка, возвращаем как есть
+    if (
+      normalizedUrl.startsWith("http://") ||
+      normalizedUrl.startsWith("https://")
+    ) {
+      // Если это не известная платформа, но похоже на видео ссылку,
+      // возвращаем как есть (может быть уже embed URL или прямой файл)
+      return normalizedUrl;
+    }
+
+    return normalizedUrl;
   }, []);
 
   return (
@@ -652,18 +821,94 @@ function SupportButton({
         >
           <div className="absolute inset-0 bg-black/70" />
           <div
-            className="absolute left-1/2 top-1/2 w-full max-w-[960px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-lg"
+            className="absolute left-1/2 top-1/2 w-full max-w-[960px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-lg bg-black"
             style={{ aspectRatio: "16 / 9" }}
             onClick={(event) => event.stopPropagation()}
           >
-            <iframe
-              title="instruction-video"
-              src={getEmbedUrl(videoUrl)}
-              className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              frameBorder="0"
-            />
+            {/* Кнопка закрытия */}
+            <button
+              onClick={() => setIsVideoVisible(false)}
+              className="absolute right-2 top-2 z-10 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
+              aria-label="Закрыть"
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M18 6L6 18M6 6L18 18"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+
+            {videoLoadError ? (
+              // Сообщение об ошибке
+              <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center text-white">
+                <svg
+                  className="mb-4 h-16 w-16 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                  />
+                </svg>
+                <p className="mb-4 text-lg font-semibold">
+                  Не удалось загрузить видео
+                </p>
+                <p className="mb-6 text-sm text-gray-300">
+                  Возможные причины: видео недоступно, приватное или ссылка
+                  неверна. Попробуйте открыть ссылку напрямую.
+                </p>
+                <a
+                  href={videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg bg-blue-600 px-6 py-3 text-white transition-colors hover:bg-blue-700"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Открыть видео напрямую
+                </a>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setVideoLoadError(false);
+                  }}
+                  className="mt-4 text-sm text-gray-400 hover:text-white transition-colors"
+                >
+                  Попробовать снова
+                </button>
+              </div>
+            ) : (
+              <iframe
+                key={videoUrl}
+                title="instruction-video"
+                src={getEmbedUrl(videoUrl)}
+                className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                frameBorder="0"
+                onLoad={() => {
+                  // Если iframe загрузился, сбрасываем ошибку
+                  setVideoLoadError(false);
+                }}
+                onError={() => {
+                  // Обработка ошибки загрузки iframe
+                  setVideoLoadError(true);
+                }}
+              />
+            )}
           </div>
         </div>
       )}

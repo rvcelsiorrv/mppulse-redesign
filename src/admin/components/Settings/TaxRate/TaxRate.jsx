@@ -9,6 +9,7 @@ import { updateTax } from "./updateTax";
 import { deleteTax } from "./deleteTax";
 import { ShopContext } from "../../../providers/ShopContext";
 import { showMessage } from "../../../utils/notify";
+import InstructionButton from "../../InstructionButton/InstructionButton";
 
 // Функция для получения месяцев по кварталу и позиции
 const getMonthForQuarter = (quarter, position) => {
@@ -537,6 +538,10 @@ export const TaxRate = () => {
             value={year}
             width="84px"
             isMainSelectNotSecondary={true}
+          />
+          <InstructionButton
+            className="max-[410px]:w-full block max-[1300px]:!hidden"
+            style={{ height: "36px" }}
           />
         </div>
         <div className="">

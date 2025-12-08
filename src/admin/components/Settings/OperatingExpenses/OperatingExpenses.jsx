@@ -14,6 +14,7 @@ import MultiSelectArticle from "../../MultiSelectArticle/MultiSelectArticle";
 import { showMessage } from "../../../utils/notify";
 import { useMediaQuery } from "react-responsive";
 import { ExtendedDateRangePicker } from "../../CustomRange/ExtendedDateRangePicker";
+import InstructionButton from "../../InstructionButton/InstructionButton";
 
 export const OperatingExpenses = () => {
   const [userId, setUserId] = useState(null);
@@ -942,6 +943,10 @@ export const OperatingExpenses = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 justify-end max-[410px]:w-full">
+            <InstructionButton
+              className="max-[410px]:w-full block max-[1300px]:!hidden"
+              style={{ height: "36px" }}
+            />
             <Button
               key={"add"}
               name={ButtonName2}

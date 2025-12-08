@@ -16,6 +16,7 @@ import { useViewport } from "../../../hooks/use-viewport";
 import axios from "axios";
 import { showMessage } from "../../../utils/notify";
 import { ShopContext } from "../../../providers/ShopContext";
+import InstructionButton from "../../InstructionButton/InstructionButton";
 
 const groupTableData = [];
 const articlesTableData = [
@@ -432,13 +433,19 @@ export const GroupCreation = () => {
               Создайте первую, чтобы начать работу с группами
             </span>
           </div>
-          <button
-            onClick={() => setIsOpen(true)}
-            className="cursor-pointer flex justify-center items-center gap-[9px] text-[14px] text-[#ffff] rounded-[8px] bg-[#3F6BE8] h-[36px]"
-          >
-            Создать
-            <img src={PLUS_ICON} alt="plus" />
-          </button>
+          <div className="w-full flex flex-col items-center gap-2">
+            <button
+              onClick={() => setIsOpen(true)}
+              className="w-full cursor-pointer flex justify-center items-center gap-[9px] text-[14px] text-[#ffff] rounded-[8px] bg-[#3F6BE8] h-[36px]"
+            >
+              Создать
+              <img src={PLUS_ICON} alt="plus" />
+            </button>
+            <InstructionButton
+              className="w-full block max-[1300px]:!hidden"
+              style={{ height: "36px" }}
+            />
+          </div>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
@@ -448,13 +455,19 @@ export const GroupCreation = () => {
                 Группы
               </span>
             </div>
-            <button
-              onClick={() => setIsOpen(true)}
-              className="cursor-pointer flex justify-center items-center gap-[9px] text-[14px] text-[#ffff] rounded-[8px] bg-[#3F6BE8] h-[36px] w-[194px]"
-            >
-              Добавить группу
-              <img src={PLUS_ICON} alt="plus" />
-            </button>
+            <div className="flex items-center gap-2">
+              <InstructionButton
+                className="max-[410px]:w-full block max-[1300px]:!hidden"
+                style={{ height: "36px" }}
+              />
+              <button
+                onClick={() => setIsOpen(true)}
+                className="cursor-pointer flex justify-center items-center gap-[9px] text-[14px] text-[#ffff] rounded-[8px] bg-[#3F6BE8] h-[36px] w-[194px]"
+              >
+                Добавить группу
+                <img src={PLUS_ICON} alt="plus" />
+              </button>
+            </div>
           </div>
           <div>
             <DataTable

@@ -15,6 +15,7 @@ import CostPriceExcelImport from "./CostPriceExcelImport.jsx";
 import CostPriceExcelImportWrapper from "./CostPriceExcelImportWrapper.jsx";
 import { showMessage } from "../../../utils/notify.js";
 import { Tooltip } from "antd";
+import InstructionButton from "../../InstructionButton/InstructionButton.jsx";
 
 export const CostPrice = () => {
   const isDesktop = !/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -602,6 +603,10 @@ export const CostPrice = () => {
                 returnObjects={true}
               />
             </div>
+            <InstructionButton
+              className="max-[410px]:w-full block max-[1300px]:!hidden"
+              style={{ height: "36px" }}
+            />
           </div>
           {isDesktop && (
             <div className="flex items-center justify-start gap-2 mb-4">

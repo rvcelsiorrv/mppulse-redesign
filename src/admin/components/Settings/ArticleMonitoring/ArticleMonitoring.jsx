@@ -20,6 +20,7 @@ import { useViewport } from "../../../hooks/use-viewport";
 import { useArticles } from "../../../providers/ArticlesContext";
 import EDIT_ICON from "../../../assets/icons/edit.svg";
 import Modal from "../../Modal";
+import InstructionButton from "../../InstructionButton/InstructionButton";
 
 // Компонент Tooltip для информационных значков
 const InfoTooltip = ({ children, text }) => {
@@ -1064,6 +1065,10 @@ export const ArticleMonitoring = () => {
                   placeholder="Поиск..."
                 />
               </div>
+              <InstructionButton
+                className="max-[410px]:w-full block max-[1300px]:!hidden"
+                style={{ height: "36px" }}
+              />
             </div>
           </div>
         </div>

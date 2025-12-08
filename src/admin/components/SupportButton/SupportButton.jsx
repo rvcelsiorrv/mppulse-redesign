@@ -267,7 +267,7 @@ function SupportButton({
             query: window.location.href,
           },
           // params: {
-          //   query: "https://mppulse.ru/admin/settings/article-monitoring",
+          //   query: "https://app.mppulse.ru/settings/operating-expenses",
           // },
           headers: token ? { Authorization: token } : {},
         });
@@ -567,7 +567,7 @@ function SupportButton({
           <button
             type="button"
             style={videoButtonStyle}
-            className="relative border-none"
+            className="relative border-none min-[1300px]:!hidden"
             aria-label="Видео"
             onClick={() => setIsVideoVisible((prev) => !prev)}
             onMouseEnter={() => setVideoHovered(true)}

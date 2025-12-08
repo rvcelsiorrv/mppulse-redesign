@@ -27,8 +27,8 @@ export const usePageDateRange = (pageId = "default") => {
   const loadFromLocalStorage = useCallback(() => {
     if (!shouldSaveState || !storageKey) {
       // Возвращаем значения по умолчанию для страниц, где не нужно сохранять состояние
-      const from = dayjs().subtract(6, "day"); // Последние 7 дней включая сегодня
-      const to = dayjs();
+      const to = dayjs().subtract(1, "day"); // Вчерашний день (исключаем сегодня)
+      const from = to.subtract(6, "day"); // Последние 7 дней включая вчера
       return [from, to];
     }
 
@@ -41,12 +41,12 @@ export const usePageDateRange = (pageId = "default") => {
         }
       }
       // Возвращаем значения по умолчанию
-      const from = dayjs().subtract(6, "day"); // Последние 7 дней включая сегодня
-      const to = dayjs();
+      const to = dayjs().subtract(1, "day"); // Вчерашний день (исключаем сегодня)
+      const from = to.subtract(6, "day"); // Последние 7 дней включая вчера
       return [from, to];
     } catch (error) {
-      const from = dayjs().subtract(6, "day"); // Последние 7 дней включая сегодня
-      const to = dayjs();
+      const to = dayjs().subtract(1, "day"); // Вчерашний день (исключаем сегодня)
+      const from = to.subtract(6, "day"); // Последние 7 дней включая вчера
       return [from, to];
     }
   }, [storageKey, shouldSaveState]);

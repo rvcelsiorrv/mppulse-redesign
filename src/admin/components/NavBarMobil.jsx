@@ -257,8 +257,8 @@ const NavBarMobil = () => {
 
   // Функция сброса даты - устанавливает дату за последнюю неделю
   const handleDateRangeReset = () => {
-    const from = dayjs().subtract(6, "day"); // Последние 7 дней включая сегодня
-    const to = dayjs();
+    const to = dayjs().subtract(1, "day"); // Вчерашний день (исключаем сегодня)
+    const from = to.subtract(6, "day"); // Последние 7 дней включая вчера
 
     setTempDateFrom(from.toDate());
     setTempDateTo(to.toDate());

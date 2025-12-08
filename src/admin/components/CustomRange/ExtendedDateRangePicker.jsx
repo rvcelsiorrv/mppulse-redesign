@@ -44,11 +44,11 @@ export function ExtendedDateRangePicker({
   const checkPresetMatch = (range, days) => {
     if (!range?.from || !range?.to) return false;
 
-    const today = new Date();
-    const expectedFrom = subDays(today, days - 1);
+    const yesterday = subDays(new Date(), 1);
+    const expectedFrom = subDays(yesterday, days - 1);
 
     // Проверяем, что диапазон соответствует пресету
-    return isSameDay(range.from, expectedFrom) && isSameDay(range.to, today);
+    return isSameDay(range.from, expectedFrom) && isSameDay(range.to, yesterday);
   };
 
   // Определяем активную кнопку на основе текущего диапазона
@@ -67,7 +67,7 @@ export function ExtendedDateRangePicker({
     }`;
 
   const applyPreset = (label, days) => {
-    const to = new Date();
+    const to = subDays(new Date(), 1); // Вчерашний день (исключаем сегодня)
     const from = subDays(to, days - 1);
     const range = { from, to };
     setTempDateRange(range);
@@ -221,8 +221,8 @@ export function ExtendedDateRangePicker({
                 onClick={() => {
                   handleDateRangeReset?.();
                   // Устанавливаем диапазон "последняя неделя" по умолчанию
-                  const to = new Date();
-                  const from = subDays(to, 6); // 7 дней включая сегодня
+                  const to = subDays(new Date(), 1); // Вчерашний день (исключаем сегодня)
+                  const from = subDays(to, 6); // 7 дней включая вчера
                   const defaultRange = { from, to };
                   setTempDateRange(defaultRange);
                   setDate(defaultRange);

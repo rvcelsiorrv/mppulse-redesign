@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import axios from "axios";
 import { CardBody } from "../../components/CardBody/CardBody";
 import UniversalInput from "../../components/UniversalInput/UniversalInput";
@@ -39,6 +39,34 @@ export const UserDataForm = () => {
     lastName: "",
   });
 
+  // Refs для хранения таймеров автосохранения
+  const autoSaveTimers = useRef({
+    firstName: null,
+    lastName: null,
+    phone: null,
+  });
+
+  // Ref для хранения актуальных начальных данных
+  const initialDataRef = useRef({
+    firstName: "",
+    lastName: "",
+    phone: "",
+  });
+
+  // Refs для инпутов, чтобы убирать фокус после автосохранения
+  const inputRefs = useRef({
+    firstName: null,
+    lastName: null,
+    phone: null,
+  });
+
+  // Флаг для отслеживания программного blur (при автосохранении)
+  const isProgrammaticBlur = useRef({
+    firstName: false,
+    lastName: false,
+    phone: false,
+  });
+
   const fetchProfile = useCallback(async () => {
     try {
       const token = localStorage.getItem("authToken");
@@ -69,11 +97,13 @@ export const UserDataForm = () => {
         password: data.password ?? "",
       };
       setFormData(next);
-      setInitialData({
+      const newInitialData = {
         firstName: next.firstName,
         lastName: next.lastName,
         phone: next.phone,
-      });
+      };
+      setInitialData(newInitialData);
+      initialDataRef.current = newInitialData;
 
       const firstStep = profileSteps[0];
       if (!firstStep?.element) return;
@@ -93,15 +123,44 @@ export const UserDataForm = () => {
 
   const handleInputChange = (field) => (e) => {
     const value = e.target.value;
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setFormData((prev) => {
+      const newFormData = {
+        ...prev,
+        [field]: value,
+      };
 
-    // Валидация для имени и фамилии
-    if (field === "firstName" || field === "lastName") {
-      validateName(value, field);
-    }
+      // Валидация для имени и фамилии
+      if (field === "firstName" || field === "lastName") {
+        validateName(value, field);
+      }
+
+      // Автосохранение через 3 секунды после ввода
+      if (field === "firstName" || field === "lastName" || field === "phone") {
+        // Очищаем предыдущий таймер
+        if (autoSaveTimers.current[field]) {
+          clearTimeout(autoSaveTimers.current[field]);
+        }
+
+        // Устанавливаем новый таймер с актуальным значением
+        autoSaveTimers.current[field] = setTimeout(() => {
+          // Используем функциональное обновление для получения актуального значения
+          setFormData((currentFormData) => {
+            // Получаем актуальное значение из состояния
+            const currentValue = currentFormData[field] || "";
+            const initialValue = initialDataRef.current[field] || "";
+
+            // Проверяем, есть ли изменения перед сохранением
+            if (currentValue !== initialValue) {
+              // Вызываем saveField с актуальным значением
+              saveFieldWithValue(field, currentValue);
+            }
+            return currentFormData; // Не изменяем состояние
+          });
+        }, 2000);
+      }
+
+      return newFormData;
+    });
   };
 
   const toggleEdit = (field) => () => {
@@ -114,9 +173,72 @@ export const UserDataForm = () => {
     }
   };
 
+  // Обработчик клика на поле для активации редактирования
+  const handleFieldClick = (field) => () => {
+    if (!editing[field]) {
+      setEditing((prev) => ({ ...prev, [field]: true }));
+    }
+  };
+
+  // Обработчик потери фокуса - сбрасываем значение к исходному, если не было сохранено
+  const handleBlur = (field) => (e) => {
+    // Если это программный blur (из-за автосохранения), не обрабатываем
+    if (isProgrammaticBlur.current[field]) {
+      return;
+    }
+
+    // Небольшая задержка, чтобы дать время для клика на кнопку "Сохранить"
+    setTimeout(() => {
+      // Проверяем, не был ли клик на кнопке сохранения
+      const activeElement = document.activeElement;
+      const isClickOnSaveButton =
+        activeElement?.textContent === "Сохранить" ||
+        activeElement?.closest("button")?.textContent === "Сохранить";
+
+      // Если клик был на кнопке сохранения, не сбрасываем значение
+      if (isClickOnSaveButton) {
+        return;
+      }
+
+      const currentValue = formData[field] || "";
+      const initialValue = initialDataRef.current[field] || "";
+
+      // Если значение отличается от исходного и не было сохранено
+      if (currentValue !== initialValue && editing[field]) {
+        // Сбрасываем значение к исходному
+        setFormData((prev) => ({
+          ...prev,
+          [field]: initialValue,
+        }));
+
+        // Очищаем ошибки
+        if (field === "firstName" || field === "lastName") {
+          setErrors((prev) => ({ ...prev, [field]: "" }));
+        }
+
+        // Выходим из режима редактирования
+        setEditing((prev) => ({ ...prev, [field]: false }));
+
+        // Очищаем таймер автосохранения
+        if (autoSaveTimers.current[field]) {
+          clearTimeout(autoSaveTimers.current[field]);
+          autoSaveTimers.current[field] = null;
+        }
+      } else if (currentValue === initialValue && editing[field]) {
+        // Если значение совпадает с исходным, просто выходим из режима редактирования
+        setEditing((prev) => ({ ...prev, [field]: false }));
+
+        // Очищаем ошибки
+        if (field === "firstName" || field === "lastName") {
+          setErrors((prev) => ({ ...prev, [field]: "" }));
+        }
+      }
+    }, 200);
+  };
+
   const hasChanges = (field) => {
-    if (!(field in initialData)) return false;
-    return (formData[field] || "") !== (initialData[field] || "");
+    if (!(field in initialDataRef.current)) return false;
+    return (formData[field] || "") !== (initialDataRef.current[field] || "");
   };
 
   const validateName = (value, field) => {
@@ -153,14 +275,37 @@ export const UserDataForm = () => {
     return null;
   };
 
-  const saveField = async (field) => {
+  const saveFieldWithValue = async (field, value) => {
     // Проверка валидации для имени и фамилии
     if (field === "firstName" || field === "lastName") {
-      const errorMsg = validateName(formData[field], field);
+      // Создаем временную функцию валидации без установки ошибок в state
+      const validateValue = (val) => {
+        if (val && /\s/.test(val)) {
+          return "Не должно содержать пробелы";
+        }
+        if (!val || val.trim() === "") {
+          return null; // Пустое значение допустимо
+        }
+        if (!/^[A-ZА-ЯЁ]/.test(val)) {
+          return "Должно начинаться с большой буквы";
+        }
+        if (!/^[A-ZА-ЯЁ][A-Za-zА-Яа-яё-]{0,29}$/.test(val)) {
+          return val.length > 30
+            ? "Максимальная длина 30 символов"
+            : "Может содержать только буквы";
+        }
+        return null;
+      };
+
+      const errorMsg = validateValue(value);
       if (errorMsg) {
+        // Устанавливаем ошибку в state
+        setErrors((prev) => ({ ...prev, [field]: errorMsg }));
         showMessage("error", errorMsg);
         return; // Не сохраняем, если есть ошибки валидации
       }
+      // Очищаем ошибки, если валидация прошла
+      setErrors((prev) => ({ ...prev, [field]: "" }));
     }
 
     try {
@@ -173,30 +318,66 @@ export const UserDataForm = () => {
       const apiKey = bodyMap[field];
       if (!apiKey) return;
 
-      const payload = { [apiKey]: formData[field] ?? "" };
+      const payload = { [apiKey]: value ?? "" };
       await axios.post(
         `${import.meta.env.VITE_BASE_URL}/v1/users/profile`,
         payload,
         { headers: token ? { Authorization: token } : {} }
       );
 
-      setInitialData((prev) => ({ ...prev, [field]: formData[field] || "" }));
+      const newInitialValue = value || "";
+      setInitialData((prev) => ({ ...prev, [field]: newInitialValue }));
+      initialDataRef.current[field] = newInitialValue;
+      setFormData((prev) => ({ ...prev, [field]: newInitialValue }));
       setEditing((prev) => ({ ...prev, [field]: false }));
       setErrors((prev) => ({ ...prev, [field]: "" })); // Очищаем ошибки после успешного сохранения
       showMessage("success", "Данные обновлены");
+
+      // Убираем фокус с инпута после автосохранения
+      if (inputRefs.current[field]) {
+        isProgrammaticBlur.current[field] = true;
+        inputRefs.current[field].blur();
+        // Сбрасываем флаг после небольшой задержки
+        setTimeout(() => {
+          isProgrammaticBlur.current[field] = false;
+        }, 300);
+      }
+
+      // Очищаем таймер автосохранения после успешного сохранения
+      if (autoSaveTimers.current[field]) {
+        clearTimeout(autoSaveTimers.current[field]);
+        autoSaveTimers.current[field] = null;
+      }
     } catch (e) {}
   };
+
+  const saveField = async (field) => {
+    // Используем текущее значение из formData
+    await saveFieldWithValue(field, formData[field]);
+  };
+
+  // Очистка таймеров при размонтировании компонента
+  useEffect(() => {
+    return () => {
+      Object.values(autoSaveTimers.current).forEach((timer) => {
+        if (timer) clearTimeout(timer);
+      });
+    };
+  }, []);
   return (
     <CardBody>
       <div className="flex flex-col gap-6">
         <div className="w-full grid grid-cols-1 min-[768px]:grid-cols-2 min-[1000px]:grid-cols-3 gap-4">
           <UniversalInput
+            ref={(el) => (inputRefs.current.firstName = el)}
             readonly={!editing.firstName}
             type="name"
             label="Имя"
             placeholder="Введите имя"
             value={formData.firstName}
             onChange={handleInputChange("firstName")}
+            onClick={handleFieldClick("firstName")}
+            onBlur={handleBlur("firstName")}
             linkState={false}
             rightNode={
               editing.firstName ? (
@@ -229,12 +410,15 @@ export const UserDataForm = () => {
             }
           />
           <UniversalInput
+            ref={(el) => (inputRefs.current.lastName = el)}
             readonly={!editing.lastName}
             type="surname"
             label="Фамилия"
             placeholder="Введите фамилию"
             value={formData.lastName}
             onChange={handleInputChange("lastName")}
+            onClick={handleFieldClick("lastName")}
+            onBlur={handleBlur("lastName")}
             linkState={false}
             rightNode={
               editing.lastName ? (
@@ -294,12 +478,15 @@ export const UserDataForm = () => {
             }
           />
           <UniversalInput
+            ref={(el) => (inputRefs.current.phone = el)}
             readonly={!editing.phone}
             type="phone"
             label="Телефон"
             placeholder="+7 (___) ___-__-__"
             value={formData.phone}
             onChange={handleInputChange("phone")}
+            onClick={handleFieldClick("phone")}
+            onBlur={handleBlur("phone")}
             linkState={false}
             rightNode={
               editing.phone ? (

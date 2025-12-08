@@ -52,6 +52,9 @@ const DataTable = ({
   // Настройки столбцов
   columnSettings = {}, // Объект с настройками столбцов: { key: { visible, pinned } }
   sortState = null,
+
+  // Состояние загрузки
+  loading = false,
 }) => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
   const externalSortKey = sortState ? sortState.key ?? null : null;
@@ -1209,8 +1212,13 @@ const DataTable = ({
             </table>
           </div>
 
+          {/* Overlay для состояния загрузки */}
+          {loading && (
+            <div className="data-table-empty-overlay">Загрузка данных...</div>
+          )}
+
           {/* Overlay для пустого состояния */}
-          {displayData.length === 0 && (
+          {!loading && displayData.length === 0 && (
             <div className="data-table-empty-overlay">
               Нет данных для отображения
             </div>

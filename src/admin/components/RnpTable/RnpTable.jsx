@@ -16,6 +16,7 @@ import axios from "axios";
 export const RnpTable = ({ sku }) => {
   const smScreen = useMediaQuery({ query: "(max-width: 768px)" });
   const [dataRnp, setDataRnp] = useState([]);
+  const [loading, setLoading] = useState(false);
   const { dateRange } = useDateRange();
   const { selectedShop } = useContext(ShopContext);
   const { selectedArticles } = useArticles();
@@ -101,6 +102,8 @@ export const RnpTable = ({ sku }) => {
       const currentRequest = { cancelled: false };
       activeRequestRef.current = currentRequest;
 
+      setLoading(true);
+
       try {
         let data;
 
@@ -158,7 +161,13 @@ export const RnpTable = ({ sku }) => {
         if (!currentRequest.cancelled && data) {
           setDataRnp(data);
         }
-      } catch (error) {}
+      } catch (error) {
+        // Ошибка обрабатывается, но состояние загрузки все равно нужно сбросить
+      } finally {
+        if (!currentRequest.cancelled) {
+          setLoading(false);
+        }
+      }
     };
 
     // Добавляем дебаунсинг для запросов
@@ -453,6 +462,7 @@ export const RnpTable = ({ sku }) => {
             onSelectionChange={handleSelectionChange}
             dataRnp={dataRnp}
             isPinningEnabled={isHorizontalPinningEnabled}
+            loading={loading}
           />
         ) : (
           <VerticalTable
@@ -465,6 +475,7 @@ export const RnpTable = ({ sku }) => {
             columnSettings={columnSettings}
             onColumnSettingsChange={handleColumnSettingsChange}
             columnOrder={columnOrder}
+            loading={loading}
           />
         )}
       </CardBody>

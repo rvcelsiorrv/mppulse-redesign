@@ -10,6 +10,7 @@ export const HorizontalTable = ({
   onSelectionChange,
   dataRnp = [],
   isPinningEnabled = false,
+  loading = false,
 }) => {
   // Определяем мобильное разрешение (ниже 768px)
 
@@ -336,6 +337,7 @@ export const HorizontalTable = ({
       className=""
       dynamicHeight={true}
       maxHeight="600px"
+      loading={loading}
     />
   );
 };

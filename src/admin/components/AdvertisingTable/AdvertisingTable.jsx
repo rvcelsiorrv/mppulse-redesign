@@ -626,44 +626,26 @@ const AdvertisingTable = ({
             isActive={false}
           />
         </div>
-        <div className="relative">
-          {(loading || error) && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[12px] bg-white backdrop-blur-[1px] text-center px-4">
-              {loading && (
-                <div className="text-[14px] text-[#6C7A99]">
-                  Загрузка данных...
-                </div>
-              )}
-              {error && !loading && (
-                <>
-                  <div className="text-[14px] text-red-500 font-medium">
-                    Произошла ошибка при загрузке таблицы
-                  </div>
-                  <div className="text-[12px] text-[#6C7A99]">{error}</div>
-                </>
-              )}
-            </div>
-          )}
-          <DataTable
-            data={tableData}
-            columns={[
-              ...columnsOrder
-                .map((key) => columns.find((column) => column.key === key))
-                .filter(Boolean),
-              ...columns.filter((column) => !columnsOrder.includes(column.key)),
-            ]}
-            header={<div>Реклама</div>}
-            footer={<div>Всего записей: {tableData?.length}</div>}
-            onSort={handleSort}
-            onCellClick={handleCellClick}
-            // selectable={true}
-            onSelectionChange={handleSelectionChange}
-            columnSettings={columnSettings}
-            className=""
-            dynamicHeight={true}
-            maxHeight="400px"
-          />
-        </div>
+        <DataTable
+          data={tableData}
+          columns={[
+            ...columnsOrder
+              .map((key) => columns.find((column) => column.key === key))
+              .filter(Boolean),
+            ...columns.filter((column) => !columnsOrder.includes(column.key)),
+          ]}
+          header={<div>Реклама</div>}
+          footer={<div>Всего записей: {tableData?.length}</div>}
+          onSort={handleSort}
+          onCellClick={handleCellClick}
+          // selectable={true}
+          onSelectionChange={handleSelectionChange}
+          columnSettings={columnSettings}
+          className=""
+          dynamicHeight={true}
+          maxHeight="400px"
+          loading={loading}
+        />
       </CardBody>
 
       {/* Модальное окно настроек */}

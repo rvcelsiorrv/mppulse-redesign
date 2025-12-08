@@ -28,6 +28,7 @@ export const VerticalTable = ({
   columnSettings = {},
   onColumnSettingsChange = () => {},
   columnOrder = [],
+  loading = false,
 }) => {
   // Данные для вертикального вида таблицы (по датам)
 
@@ -323,6 +324,7 @@ export const VerticalTable = ({
         columnSettings={columnSettings}
         dynamicHeight={true}
         maxHeight="600px"
+        loading={loading}
       />
 
       {/* Модальное окно настроек */}

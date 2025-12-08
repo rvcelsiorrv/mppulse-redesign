@@ -587,42 +587,24 @@ export const DashboardTable = ({ startDate, endDate }) => {
           onClick={handlePinningToggle}
         />
       </div>
-      <div className="relative">
-        {(loading || error) && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[12px] bg-white backdrop-blur-[1px] text-center px-4">
-            {loading && (
-              <div className="text-[14px] text-[#6C7A99]">
-                Загрузка данных...
-              </div>
-            )}
-            {error && !loading && (
-              <>
-                <div className="text-[14px] text-red-500 font-medium">
-                  Произошла ошибка при загрузке таблицы
-                </div>
-                <div className="text-[12px] text-[#6C7A99]">{error}</div>
-              </>
-            )}
-          </div>
-        )}
-        <DataTable
-          data={tableData}
-          columns={columns}
-          header={<div>ABC-анализ</div>}
-          footer={<div>Всего записей: {totalItems}</div>}
-          onSort={handleSort}
-          onCellClick={handleCellClick}
-          // selectable={true}
-          onSelectionChange={handleSelectionChange}
-          className=""
-          height="286.11px"
-          enableVerticalScroll={true}
-          isDashboardTable={true}
-          pagination={paginationConfig}
-          sortState={{ key: sortColumn, direction: sortDirection }}
-          columnSettings={columnSettings}
-        />
-      </div>
+      <DataTable
+        data={tableData}
+        columns={columns}
+        header={<div>ABC-анализ</div>}
+        footer={<div>Всего записей: {totalItems}</div>}
+        onSort={handleSort}
+        onCellClick={handleCellClick}
+        // selectable={true}
+        onSelectionChange={handleSelectionChange}
+        className=""
+        height="286.11px"
+        enableVerticalScroll={true}
+        isDashboardTable={true}
+        pagination={paginationConfig}
+        sortState={{ key: sortColumn, direction: sortDirection }}
+        columnSettings={columnSettings}
+        loading={loading}
+      />
     </CardBody>
   );
 };

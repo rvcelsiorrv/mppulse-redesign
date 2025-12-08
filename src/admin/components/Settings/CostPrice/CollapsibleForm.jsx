@@ -327,23 +327,18 @@ const CollapsibleForm = ({
       return;
     }
 
-    // Валидация: проверяем, что себестоимость и ФФ не равны нулю или пустым значениям
+    // Валидация: проверяем, что себестоимость не равна нулю или пустым значениям
     const costIsValid =
       costValue !== null &&
       costValue !== undefined &&
       costValue !== 0 &&
       !isNaN(costValue);
-    const ffIsValid =
-      ffValue !== null &&
-      ffValue !== undefined &&
-      ffValue !== 0 &&
-      !isNaN(ffValue);
 
-    if (!costIsValid || !ffIsValid) {
+    if (!costIsValid) {
       setValidationError(true);
       showMessage(
         "error",
-        "Перед созданием нового периода заполните себестоимость и фулфилмент!"
+        'Для создания нового периода сначала заполните себестоимость "по умолчанию"'
       );
       return;
     }
@@ -1006,11 +1001,7 @@ const CollapsibleForm = ({
                       ФФ (общий), ₽
                     </label>
                     <Input
-                      className={`w-full h-[30px] text-[#6C7A99] transition-all duration-300 ease-in-out ${
-                        validationError
-                          ? "border-red-500! border! focus:border-red-500! focus:ring-red-500!"
-                          : ""
-                      }`}
+                      className="w-full h-[30px] text-[#6C7A99] transition-all duration-300 ease-in-out"
                       value={ffValue || 0}
                       onChange={(e) => {
                         const value =
@@ -1018,10 +1009,6 @@ const CollapsibleForm = ({
                             ? 0
                             : parseFloat(e.target.value) || 0;
                         setFFValue(value);
-                        // Очищаем ошибку валидации при изменении значения
-                        if (validationError) {
-                          setValidationError(false);
-                        }
                       }}
                       placeholder={"—"}
                     />

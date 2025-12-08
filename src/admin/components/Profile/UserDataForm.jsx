@@ -180,7 +180,64 @@ export const UserDataForm = () => {
     }
   };
 
-  // Обработчик потери фокуса - сбрасываем значение к исходному, если не было сохранено
+  // Обработчик клика на поле Telegram для привязки
+  const handleTelegramClick = async () => {
+    // Если Telegram уже привязан, ничего не делаем
+    if (formData.telegram) {
+      return;
+    }
+
+    if (!window.Telegram?.Login) {
+      return;
+    }
+
+    const sendAuthData = async () => {
+      try {
+        // Получаем данные Telegram из localStorage
+        const telegramData = localStorage.getItem("telegram_auth_data");
+        if (!telegramData) {
+          return false;
+        }
+
+        const userData = JSON.parse(telegramData);
+        const token = localStorage.getItem("authToken");
+        const BASE = import.meta.env.VITE_BASE_URL;
+
+        await axios.post(`${BASE}/v1/users/bind_login`, userData, {
+          headers: token ? { Authorization: token } : {},
+        });
+
+        return true;
+      } catch (error) {
+        const msg =
+          error?.response?.data?.detail || error?.response?.data?.message;
+        if (msg) showMessage("error", msg);
+        return false;
+      }
+    };
+
+    window.Telegram.Login.auth(
+      { bot_id: 8463143691, request_access: true },
+      async function (user) {
+        if (!user) {
+          return;
+        }
+
+        // Сначала сохраняем данные Telegram в localStorage
+        localStorage.setItem("telegram_auth_data", JSON.stringify(user));
+
+        // Затем отправляем данные на API (беря их из localStorage)
+        const authSuccess = await sendAuthData();
+
+        if (authSuccess) {
+          showMessage("success", "Telegram успешно привязан");
+          await fetchProfile();
+        }
+      }
+    );
+  };
+
+  // Обработчик потери фокуса - сохраняем изменения, если они есть
   const handleBlur = (field) => (e) => {
     // Если это программный blur (из-за автосохранения), не обрабатываем
     if (isProgrammaticBlur.current[field]) {
@@ -195,7 +252,7 @@ export const UserDataForm = () => {
         activeElement?.textContent === "Сохранить" ||
         activeElement?.closest("button")?.textContent === "Сохранить";
 
-      // Если клик был на кнопке сохранения, не сбрасываем значение
+      // Если клик был на кнопке сохранения, не обрабатываем (кнопка сама вызовет сохранение)
       if (isClickOnSaveButton) {
         return;
       }
@@ -203,27 +260,16 @@ export const UserDataForm = () => {
       const currentValue = formData[field] || "";
       const initialValue = initialDataRef.current[field] || "";
 
-      // Если значение отличается от исходного и не было сохранено
+      // Очищаем таймер автосохранения, так как сохраняем сразу при потере фокуса
+      if (autoSaveTimers.current[field]) {
+        clearTimeout(autoSaveTimers.current[field]);
+        autoSaveTimers.current[field] = null;
+      }
+
+      // Если значение отличается от исходного и есть изменения
       if (currentValue !== initialValue && editing[field]) {
-        // Сбрасываем значение к исходному
-        setFormData((prev) => ({
-          ...prev,
-          [field]: initialValue,
-        }));
-
-        // Очищаем ошибки
-        if (field === "firstName" || field === "lastName") {
-          setErrors((prev) => ({ ...prev, [field]: "" }));
-        }
-
-        // Выходим из режима редактирования
-        setEditing((prev) => ({ ...prev, [field]: false }));
-
-        // Очищаем таймер автосохранения
-        if (autoSaveTimers.current[field]) {
-          clearTimeout(autoSaveTimers.current[field]);
-          autoSaveTimers.current[field] = null;
-        }
+        // Сохраняем изменения
+        saveFieldWithValue(field, currentValue);
       } else if (currentValue === initialValue && editing[field]) {
         // Если значение совпадает с исходным, просто выходим из режима редактирования
         setEditing((prev) => ({ ...prev, [field]: false }));
@@ -469,6 +515,7 @@ export const UserDataForm = () => {
             placeholder="Привяжите Telegram"
             value={formData.telegram}
             onChange={handleInputChange("telegram")}
+            onClick={!formData.telegram ? handleTelegramClick : undefined}
             linkState={Boolean(formData.telegram)}
             isLinked={true}
             rightNode={

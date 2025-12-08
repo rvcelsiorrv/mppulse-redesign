@@ -14,6 +14,7 @@ import { Tooltip, Checkbox, Spin } from "antd";
 import { useOnboarding } from "../../hooks/use-onboarding";
 import { shopsSteps, tableSteps } from "../../config/steps";
 import StoreHelpImg from "../../assets/store_help_img4.jpg";
+import InfoModal from "../InfoModal";
 
 export const StoreManagement = ({
   initialShopsData = [],
@@ -35,6 +36,8 @@ export const StoreManagement = ({
   const [isSavingManagers, setIsSavingManagers] = useState(false);
   const [isDeleteShopModalOpen, setIsDeleteShopModalOpen] = useState(false);
   const [shopIdToDelete, setShopIdToDelete] = useState(null);
+  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
+  const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
   const { start: startStepsShop } = useOnboarding(shopsSteps, "shopsSteps");
   const { start: startStepsTable } = useOnboarding(tableSteps, "tableSteps");
 
@@ -130,6 +133,10 @@ export const StoreManagement = ({
 
     setIsCreatingShop(true);
     const token = getAuthToken();
+    const addedApiKey = apiKey.trim();
+
+    // Сохраняем исходный список магазинов для определения нового
+    const previousShopIds = new Set(shopsData.map((shop) => shop.id));
 
     try {
       const baseUrl = `${
@@ -140,7 +147,7 @@ export const StoreManagement = ({
         baseUrl,
         {
           user_id: userId,
-          api_key: apiKey.trim(),
+          api_key: addedApiKey,
         },
         {
           headers: {
@@ -193,11 +200,40 @@ export const StoreManagement = ({
 
       setApiKey("");
       setIsModalOpen(false);
-      showMessage(
-        "success",
-        "Магазин добавлен. Сбор данных может занимать до 12 часов",
-        { key: "addShop" }
-      );
+
+      // Находим добавленный магазин: либо по API ключу, либо по ID (которого не было в исходном списке)
+      const addedShop =
+        updatedShops.find((shop) => shop.api_key === addedApiKey) ||
+        updatedShops.find((shop) => !previousShopIds.has(shop.id));
+
+      if (addedShop) {
+        // Проверяем метрики добавленного магазина
+        const stats = addedShop.stats || {};
+        const hasInvalidMetrics =
+          !stats.analytics ||
+          !stats.content ||
+          !stats.stats ||
+          !stats.advert ||
+          !stats.supplies;
+
+        if (hasInvalidMetrics) {
+          // Если хотя бы одна метрика false, показываем модальное окно с ошибкой
+          showMessage(
+            "error",
+            "Добавлен неправильный ключ. Для сбора всей необходимой информации необходимо перевыпустить ключ и подключить заново",
+            { key: "addShop" }
+          );
+          setIsErrorModalOpen(true);
+        } else {
+          // Если все метрики true, показываем обычное информационное модальное окно
+          showMessage(
+            "success",
+            "Магазин добавлен. Сбор данных может занимать до 12 часов",
+            { key: "addShop" }
+          );
+          setIsInfoModalOpen(true);
+        }
+      }
 
       // Отправляем событие для обновления уведомлений
       window.dispatchEvent(new CustomEvent("shopUpdated"));
@@ -624,9 +660,11 @@ export const StoreManagement = ({
       });
 
       if (response.data) {
+        const updatedShop = response.data;
+
         setShopsData((prevShops) => {
           const updatedShops = prevShops.map((s) =>
-            s.id === shop.id ? response.data : s
+            s.id === shop.id ? updatedShop : s
           );
 
           // Обновляем localStorage
@@ -640,10 +678,29 @@ export const StoreManagement = ({
           return updatedShops;
         });
 
-        if (showMessages) {
-          showMessage("success", "Данные обновлены", {
-            key: "refreshShop",
-          });
+        // Проверяем метрики обновленного магазина
+        const stats = updatedShop.stats || {};
+        const hasInvalidMetrics =
+          !stats.analytics ||
+          !stats.content ||
+          !stats.stats ||
+          !stats.advert ||
+          !stats.supplies;
+
+        if (hasInvalidMetrics) {
+          // Если хотя бы одна метрика false, показываем модальное окно с ошибкой
+          showMessage(
+            "error",
+            "Добавлен неправильный ключ. Для сбора всей необходимой информации необходимо перевыпустить ключ и подключить заново",
+            { key: "refreshShop" }
+          );
+          setIsErrorModalOpen(true);
+        } else {
+          if (showMessages) {
+            showMessage("success", "Данные обновлены", {
+              key: "refreshShop",
+            });
+          }
         }
       }
     } catch (error) {
@@ -1578,6 +1635,22 @@ export const StoreManagement = ({
           </div>
         </div>
       </Modal>
+
+      <InfoModal
+        isOpen={isInfoModalOpen}
+        onClose={() => setIsInfoModalOpen(false)}
+        text="Магазин добавлен. Сбор данных может занимать до 12 часов"
+        icon="time"
+        title="Магазин успешно добавлен"
+      />
+
+      <InfoModal
+        isOpen={isErrorModalOpen}
+        onClose={() => setIsErrorModalOpen(false)}
+        text="Добавлен неправильный ключ. Для сбора всей необходимой информации необходимо перевыпустить ключ и подключить заново"
+        icon="error"
+        title="Ошибка добавления ключа"
+      />
     </CardBody>
   );
 };

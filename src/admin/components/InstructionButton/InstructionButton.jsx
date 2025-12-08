@@ -9,7 +9,7 @@ const InstructionButton = ({ className = "", style = {} }) => {
   const [videoUrl, setVideoUrl] = React.useState(null);
   const [videoLoadError, setVideoLoadError] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
-  const [shouldShowButton, setShouldShowButton] = React.useState(true);
+  const [shouldShowButton, setShouldShowButton] = React.useState(false);
 
   // Функция для получения embed URL (та же логика, что и в SupportButton)
   const getEmbedUrl = React.useCallback((url) => {
@@ -169,37 +169,15 @@ const InstructionButton = ({ className = "", style = {} }) => {
           setVideoUrl(response.data.video);
           setShouldShowButton(true);
         } else if (isMounted) {
-          // Если видео нет в ответе, но это не ошибка, проверяем detail
-          if (
-            response?.data?.detail &&
-            typeof response.data.detail === "string" &&
-            response.data.detail.includes("Видео не найдено")
-          ) {
-            setShouldShowButton(false);
-            setVideoUrl(null);
-          } else {
-            // Для других случаев показываем кнопку
-            setVideoUrl(null);
-            setShouldShowButton(true);
-          }
+          // Если видео нет в ответе, не показываем кнопку
+          setShouldShowButton(false);
+          setVideoUrl(null);
         }
       } catch (error) {
         if (isMounted) {
-          // Проверяем, является ли ошибка 404 с сообщением "Видео не найдено"
-          if (
-            error.response?.status === 404 &&
-            error.response?.data?.detail &&
-            typeof error.response.data.detail === "string" &&
-            error.response.data.detail.includes("Видео не найдено")
-          ) {
-            // Скрываем кнопку полностью
-            setShouldShowButton(false);
-            setVideoUrl(null);
-          } else {
-            // Для других ошибок показываем кнопку, но без видео
-            setVideoUrl(null);
-            setShouldShowButton(true);
-          }
+          // При любой ошибке не показываем кнопку
+          setShouldShowButton(false);
+          setVideoUrl(null);
         }
       } finally {
         if (isMounted) {
@@ -295,8 +273,8 @@ const InstructionButton = ({ className = "", style = {} }) => {
     };
   }, []);
 
-  // Не показываем кнопку, если видео не найдено
-  if (!shouldShowButton) {
+  // Не показываем кнопку, пока идет загрузка или если видео не найдено
+  if (isLoading || !shouldShowButton) {
     return null;
   }
 

@@ -1,0 +1,364 @@
+.info-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(31, 42, 68, 0.6);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.info-modal-content {
+  position: relative;
+  background: white;
+  border-radius: 1rem;
+  max-width: 500px;
+  width: 100%;
+  box-shadow: 0px 4px 14px 0px rgba(63, 107, 232, 0.25);
+  animation: slideUp 0.3s ease-out;
+  overflow: hidden;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.info-modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: rgba(108, 122, 153, 0.1);
+  color: #6c7a99;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.info-modal-close:hover {
+  background-color: rgba(108, 122, 153, 0.2);
+  transform: scale(1.1);
+}
+
+.info-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 2rem 1.5rem;
+  text-align: center;
+}
+
+.info-modal-icon-wrapper {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-modal-icon {
+  width: 100%;
+  height: 100%;
+  animation: iconPulse 2s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+}
+
+/* Анимации для иконки времени */
+.time-circle {
+  animation: rotate 20s linear infinite;
+  transform-origin: 60px 60px;
+}
+
+.time-outer-ring {
+  animation: rotate 15s linear infinite reverse;
+  transform-origin: 60px 60px;
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.time-hour-hand {
+  animation: hourHand 4s ease-in-out infinite;
+  transform-origin: 60px 60px;
+}
+
+@keyframes hourHand {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(180deg);
+  }
+}
+
+.time-minute-hand {
+  animation: minuteHand 2s ease-in-out infinite;
+  transform-origin: 60px 60px;
+}
+
+@keyframes minuteHand {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(360deg);
+  }
+}
+
+.time-center {
+  animation: centerPulse 2s ease-in-out infinite;
+}
+
+@keyframes centerPulse {
+  0%,
+  100% {
+    r: 8;
+    opacity: 1;
+  }
+  50% {
+    r: 10;
+    opacity: 0.8;
+  }
+}
+
+/* Анимации для иконки информации */
+.info-circle {
+  animation: infoCirclePulse 2s ease-in-out infinite;
+}
+
+@keyframes infoCirclePulse {
+  0%,
+  100% {
+    stroke-width: 4;
+    opacity: 1;
+  }
+  50% {
+    stroke-width: 5;
+    opacity: 0.8;
+  }
+}
+
+.info-line {
+  animation: infoLineDraw 1.5s ease-in-out infinite;
+}
+
+@keyframes infoLineDraw {
+  0% {
+    stroke-dasharray: 0, 50;
+  }
+  50% {
+    stroke-dasharray: 50, 0;
+  }
+  100% {
+    stroke-dasharray: 0, 50;
+  }
+}
+
+.info-dot {
+  animation: infoDotBounce 1.5s ease-in-out infinite;
+}
+
+@keyframes infoDotBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Анимации для иконки успеха */
+.success-circle {
+  animation: successCircleDraw 1s ease-out;
+  stroke-dasharray: 314;
+  stroke-dashoffset: 314;
+  animation-fill-mode: forwards;
+}
+
+@keyframes successCircleDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.success-check {
+  animation: successCheckDraw 0.8s ease-out 0.3s;
+  stroke-dasharray: 50;
+  stroke-dashoffset: 50;
+  animation-fill-mode: forwards;
+}
+
+@keyframes successCheckDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Анимации для иконки ошибки */
+.error-circle {
+  animation: errorCirclePulse 2s ease-in-out infinite;
+}
+
+@keyframes errorCirclePulse {
+  0%,
+  100% {
+    stroke-width: 4;
+    opacity: 1;
+  }
+  50% {
+    stroke-width: 5;
+    opacity: 0.8;
+  }
+}
+
+.error-cross {
+  animation: errorCrossShake 1.5s ease-in-out infinite;
+  transform-origin: 60px 60px;
+}
+
+@keyframes errorCrossShake {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-5deg) scale(1.05);
+  }
+  75% {
+    transform: rotate(5deg) scale(1.05);
+  }
+}
+
+.error-outer-ring {
+  animation: errorRingRotate 3s linear infinite;
+  transform-origin: 60px 60px;
+}
+
+@keyframes errorRingRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.info-modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2a44;
+  margin: 0 0 1rem 0;
+}
+
+.info-modal-text {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #6c7a99;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.info-modal-footer {
+  display: flex;
+  justify-content: center;
+  padding: 1rem 2rem 2rem;
+}
+
+.info-modal-button {
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #ffffff;
+  background-color: #3f6be8;
+  border: none;
+  border-radius: 0.5rem;
+  padding: 0.625rem 2rem;
+  min-width: 130px;
+  height: 36px;
+  transition: all 0.2s ease;
+}
+
+.info-modal-button:hover {
+  background-color: #2d5bd6;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(63, 107, 232, 0.3);
+}
+
+.info-modal-button:active {
+  transform: translateY(0);
+}
+
+/* Адаптивность */
+@media (max-width: 640px) {
+  .info-modal-content {
+    max-width: 100%;
+    margin: 1rem;
+  }
+
+  .info-modal-body {
+    padding: 2rem 1.5rem 1rem;
+  }
+
+  .info-modal-icon-wrapper {
+    width: 100px;
+    height: 100px;
+    margin-bottom: 1.25rem;
+  }
+
+  .info-modal-title {
+    font-size: 1.125rem;
+  }
+
+  .info-modal-text {
+    font-size: 0.8125rem;
+  }
+}

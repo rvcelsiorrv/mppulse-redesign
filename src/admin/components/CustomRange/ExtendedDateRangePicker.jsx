@@ -48,7 +48,9 @@ export function ExtendedDateRangePicker({
     const expectedFrom = subDays(yesterday, days - 1);
 
     // Проверяем, что диапазон соответствует пресету
-    return isSameDay(range.from, expectedFrom) && isSameDay(range.to, yesterday);
+    return (
+      isSameDay(range.from, expectedFrom) && isSameDay(range.to, yesterday)
+    );
   };
 
   // Определяем активную кнопку на основе текущего диапазона

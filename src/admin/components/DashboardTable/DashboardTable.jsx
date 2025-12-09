@@ -597,7 +597,7 @@ export const DashboardTable = ({ startDate, endDate }) => {
         // selectable={true}
         onSelectionChange={handleSelectionChange}
         className=""
-        height="286.11px"
+        height="536.11px"
         enableVerticalScroll={true}
         isDashboardTable={true}
         pagination={paginationConfig}

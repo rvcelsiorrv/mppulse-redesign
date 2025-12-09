@@ -75,6 +75,7 @@ const InfoTooltip = ({ children, text }) => {
 
 export const ArticleMonitoring = () => {
   const [cardData, setCardData] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState([]);
   const [labels, setLabels] = useState({});
   const [hasActiveTariff, setHasActiveTariff] = useState(false);
@@ -148,6 +149,7 @@ export const ArticleMonitoring = () => {
   };
 
   const getCardData = useCallback(async () => {
+    setLoading(true);
     try {
       // Создаем параметры для запроса monitoring
       const monitoringParams = new URLSearchParams();
@@ -235,6 +237,8 @@ export const ArticleMonitoring = () => {
         "error",
         getErrorMessage(error, "Не удалось загрузить данные")
       );
+    } finally {
+      setLoading(false);
     }
   }, [
     userId,
@@ -1081,6 +1085,7 @@ export const ArticleMonitoring = () => {
             itemsPerPage: 25,
           }}
           actionButtons={true}
+          loading={loading}
         />
         <Modal
           isOpen={isPositionsModalOpen}

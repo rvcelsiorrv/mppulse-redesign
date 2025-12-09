@@ -159,6 +159,15 @@ const AdvertisingTable = ({
         cellClassName: "text-left !px-4 min-w-[146px] max-w-[300px]",
         render: (value) => {
           const displayValue = value ?? "-";
+          const handleClusterClick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (displayValue && displayValue !== "-") {
+              const encodedCluster = encodeURIComponent(displayValue);
+              const url = `https://www.wildberries.ru/catalog/0/search.aspx?search=${encodedCluster}`;
+              window.open(url, "_blank", "noopener,noreferrer");
+            }
+          };
           return (
             <Tooltip
               arrow={false}
@@ -182,7 +191,10 @@ const AdvertisingTable = ({
                 </div>
               }
             >
-              <div className="truncate max-w-full leading-[16px] underline text-[#1F2A44] text-[12px] cursor-pointer">
+              <div
+                className="truncate max-w-full leading-[16px] underline text-[#1F2A44] text-[12px] cursor-pointer"
+                onClick={handleClusterClick}
+              >
                 {displayValue}
               </div>
             </Tooltip>

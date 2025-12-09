@@ -19,16 +19,61 @@ const getCookie = (name) => {
   return null;
 };
 
+// Функции для определения браузера на macOS
+const detectBrowser = () => {
+  const ua = navigator.userAgent;
+
+  if (ua.includes("YaBrowser")) {
+    return "yandex";
+  }
+  if (ua.includes("Edg")) {
+    return "edge";
+  }
+  if (
+    ua.includes("Chrome") &&
+    !ua.includes("Edg") &&
+    !ua.includes("YaBrowser")
+  ) {
+    return "chrome";
+  }
+  const isSafari =
+    /^((?!chrome|android|crios|fxios|edgios|yabrowser).)*safari/i.test(ua);
+  if (isSafari) {
+    return "safari";
+  }
+  return "unknown";
+};
+
+// Функция для определения macOS
+const isMacOS = () => {
+  return (
+    /Macintosh|MacIntel|MacPPC|Mac68K/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+};
+
 const PWAInstallPrompt = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isMac, setIsMac] = useState(false);
+  const [browser, setBrowser] = useState(null);
   const [isStandalone, setIsStandalone] = useState(false);
 
   useEffect(() => {
     // Проверяем iOS
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     setIsIOS(iOS);
+
+    // Проверяем macOS
+    const mac = isMacOS();
+    setIsMac(mac);
+
+    // Определяем браузер на macOS
+    if (mac && !iOS) {
+      const detectedBrowser = detectBrowser();
+      setBrowser(detectedBrowser);
+    }
 
     // Проверяем, установлено ли приложение
     // На iOS используем cookies (общие для PWA и Safari), на других платформах - localStorage
@@ -111,8 +156,8 @@ const PWAInstallPrompt = () => {
       setShowInstallPrompt(true);
     };
 
-    // Для iOS - показываем инструкции
-    if (iOS) {
+    // Для iOS и macOS - показываем инструкции
+    if (iOS || (mac && !iOS)) {
       setShowInstallPrompt(true);
     }
 
@@ -167,6 +212,39 @@ const PWAInstallPrompt = () => {
     setShowInstallPrompt(false);
   };
 
+  // Функция для получения инструкций по установке для macOS
+  const getMacOSInstructions = () => {
+    switch (browser) {
+      case "safari":
+        return [
+          "1. Откройте сайт в Safari.",
+          "2. В верхней панели нажмите кнопку Share (квадрат со стрелкой).",
+          "3. Выберите Add to Dock / «Добавить в Dock».",
+          "4. Подтвердите установку.",
+        ];
+      case "chrome":
+        return [
+          "1. Откройте сайт в Google Chrome.",
+          "2. В адресной строке справа нажмите кнопку Install App (значок монитора со стрелкой) или через меню ⋮ → Install App / Установить приложение.",
+          "3. Подтвердите установку.",
+        ];
+      case "edge":
+        return [
+          "1. Откройте сайт в Microsoft Edge.",
+          "2. Нажмите на кнопку App available (квадрат со знаком +) или меню ⋯ → Apps → Install this site as an app.",
+          "3. Подтвердите установку.",
+        ];
+      case "yandex":
+        return [
+          "1. Откройте сайт в Яндекс Браузере.",
+          "2. В адресной строке нажмите значок установки приложения (обычно справа от URL).",
+          "3. Подтвердите установку.",
+        ];
+      default:
+        return ["Установите приложение для быстрого доступа"];
+    }
+  };
+
   if (!showInstallPrompt) return null;
 
   return (
@@ -182,6 +260,16 @@ const PWAInstallPrompt = () => {
                 </h3>
                 {isIOS ? (
                   <p className="text-xs text-gray-600">Для установки на iOS:</p>
+                ) : isMac ? (
+                  <p className="text-xs text-gray-600">
+                    {browser === "safari" && "Для установки в Safari (macOS):"}
+                    {browser === "chrome" && "Для установки в Chrome (macOS):"}
+                    {browser === "edge" && "Для установки в Edge (macOS):"}
+                    {browser === "yandex" &&
+                      "Для установки в Яндекс Браузере (macOS):"}
+                    {(!browser || browser === "unknown") &&
+                      "Для установки на macOS:"}
+                  </p>
                 ) : (
                   <p className="text-xs text-gray-600">
                     Установите приложение для быстрого доступа
@@ -200,8 +288,18 @@ const PWAInstallPrompt = () => {
               </div>
             )}
 
+            {isMac && !isIOS && (
+              <div className="space-y-2 mb-3">
+                <div className="text-left space-y-1 text-xs text-gray-500">
+                  {getMacOSInstructions().map((instruction, index) => (
+                    <p key={index}>{instruction}</p>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-              {!isIOS && (
+              {!isIOS && !isMac && (
                 <div className="flex space-x-2">
                   <button
                     onClick={handleInstallClick}

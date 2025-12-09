@@ -23,6 +23,7 @@ const MultiSelectArticle = ({
   returnObjects = false, // Возвращать объекты или строки
   allowGroups = true, // Управление отображением групп
   useOperatingStyles = false, // Специальная стилизация для операционных расходов
+  showPhotos = false, // Опциональное отображение фото рядом с текстом
 }) => {
   const [productOptions, setProductOptions] = useState([]);
   const [groupOptions, setGroupOptions] = useState([]);
@@ -160,6 +161,7 @@ const MultiSelectArticle = ({
         key: option.key ?? value,
         product_id: productId,
         label: option.label ?? String(value),
+        photo: option.photo || null,
       };
     }
 
@@ -168,6 +170,7 @@ const MultiSelectArticle = ({
       key: value,
       product_id: value,
       label: String(value),
+      photo: null,
     };
   };
 
@@ -262,8 +265,13 @@ const MultiSelectArticle = ({
         const productIdsToReturn = Array.from(productIdSet);
 
         // Передаем объекты или строки в зависимости от настройки
+        // Исключаем photo из передаваемых данных, так как оно нужно только для отображения
         const dataToReturn = returnObjects
-          ? computedOptions
+          ? computedOptions.map((option) => {
+              if (!option) return option;
+              const { photo, ...optionWithoutPhoto } = option;
+              return optionWithoutPhoto;
+            })
           : productIdsToReturn;
 
         // Проверяем, изменились ли данные перед вызовом onChange
@@ -334,6 +342,7 @@ const MultiSelectArticle = ({
             product.sku || "N/A"
           }, ${product.title || "N/A"})`,
           key: product.product_id,
+          photo: product.photo || null,
         });
 
         rawItems.forEach((item) => {
@@ -710,6 +719,48 @@ const MultiSelectArticle = ({
     // onChange будет вызван автоматически через useEffect при изменении selectedValues
   };
 
+  // Функция для создания label с фото (если нужно)
+  const createOptionLabel = (option) => {
+    if (!option || option.isDivider) {
+      return option?.label;
+    }
+
+    const originalLabel = option.label || String(option.value || "");
+
+    if (!showPhotos || !option.photo) {
+      return originalLabel;
+    }
+
+    // Извлекаем vendor_code из label для отображения
+    let displayText = originalLabel;
+    if (typeof originalLabel === "string" && originalLabel.includes(" (WB:")) {
+      displayText = originalLabel.split(" (WB:")[0];
+    }
+
+    return (
+      <span
+        style={{ display: "flex", alignItems: "center", gap: "12px" }}
+        title={originalLabel}
+      >
+        <img
+          src={option.photo}
+          alt={displayText}
+          style={{
+            width: "40px",
+            height: "40px",
+            objectFit: "cover",
+            borderRadius: "4px",
+            flexShrink: 0,
+          }}
+          onError={(e) => {
+            e.target.style.display = "none";
+          }}
+        />
+        <span>{originalLabel}</span>
+      </span>
+    );
+  };
+
   const dropdownOptions = useMemo(() => {
     const productValueSet = new Set(
       productOptions.map((option) => option.value)
@@ -759,9 +810,13 @@ const MultiSelectArticle = ({
 
     if (allowGroups && groupOptions.length) {
       result.push(
-        ...groupOptions.map((option) =>
-          normalizeGroupOption(option, option.value)
-        )
+        ...groupOptions.map((option) => {
+          const normalized = normalizeGroupOption(option, option.value);
+          return {
+            ...normalized,
+            label: createOptionLabel(normalized),
+          };
+        })
       );
 
       if (productOptions.length || fallbackOptions.length) {
@@ -783,14 +838,23 @@ const MultiSelectArticle = ({
     }
 
     result.push(
-      ...productOptions.map((option) =>
-        normalizeProductOption(option, option.value)
-      )
+      ...productOptions.map((option) => {
+        const normalized = normalizeProductOption(option, option.value);
+        return {
+          ...normalized,
+          label: createOptionLabel(normalized),
+        };
+      })
     );
-    result.push(...fallbackOptions);
+    result.push(
+      ...fallbackOptions.map((option) => ({
+        ...option,
+        label: createOptionLabel(option),
+      }))
+    );
 
     return result;
-  }, [groupOptions, productOptions, selectedOptions, allowGroups]);
+  }, [groupOptions, productOptions, selectedOptions, allowGroups, showPhotos]);
 
   const containerClassName = [
     "multi-select-article-container",
@@ -827,6 +891,7 @@ const MultiSelectArticle = ({
         tokenSeparators={singleSelect ? undefined : [","]}
         maxTagCount={singleSelect ? undefined : "responsive"}
         maxTagTextLength={50}
+        listHeight={400}
         // Объединяем текущие опции поиска с сохраненными выбранными опциями
         options={dropdownOptions}
         tagRender={(props) => {
@@ -842,22 +907,6 @@ const MultiSelectArticle = ({
 
           return (
             <span
-              // style={{
-              //   background: "#f0f0f0",
-              //   border: "1px solid #d9d9d9",
-              //   borderRadius: "4px",
-              //   padding: "4.5px 8px 3.5px 8px",
-              //   margin: "0px 2px",
-              //   fontSize: "12px",
-              //   display: "inline-flex",
-              //   alignItems: "center",
-              //   gap: "4px",
-              //   maxWidth: "250px",
-              //   overflow: "hidden",
-              //   textOverflow: "ellipsis",
-              //   whiteSpace: "nowrap",
-              //   flexShrink: 0,
-              // }}
               style={
                 useOperatingStyles
                   ? {

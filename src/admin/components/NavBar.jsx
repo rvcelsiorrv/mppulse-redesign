@@ -518,6 +518,7 @@ const NavBar = () => {
               <div className="flex max-[984px]:flex-col-reverse items-center gap-[12px]">
                 <div className="w-full">
                   <MultiSelectArticle
+                    // showPhotos={true}
                     value={selectedArticles}
                     width={"303px"}
                     onChange={(values) => setSelectedArticles(values)}

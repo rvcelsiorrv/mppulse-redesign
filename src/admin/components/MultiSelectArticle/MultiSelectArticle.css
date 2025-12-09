@@ -54,3 +54,16 @@
 .ant-select-dropdown .ant-select-dropdown-menu {
   touch-action: pan-y;
 }
+
+/* Увеличение высоты строк в выпадающем списке для отображения фото */
+.multi-select-article-container .ant-select-item {
+  min-height: 56px !important;
+  padding: 8px 12px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.multi-select-article-container .ant-select-item-option-content {
+  display: flex !important;
+  align-items: center !important;
+}

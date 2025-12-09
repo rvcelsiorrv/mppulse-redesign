@@ -104,22 +104,82 @@ export const UserDataForm = () => {
       };
       setInitialData(newInitialData);
       initialDataRef.current = newInitialData;
-
-      const firstStep = profileSteps[0];
-      if (!firstStep?.element) return;
-      waitForElement(firstStep.element, 5000)
-        .then(() => {
-          startOnboarding();
-        })
-        .catch((err) => {
-          console.warn("Onboarding start skipped:", err.message);
-        });
     } catch (e) {}
   }, []);
 
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
+
+  // Отдельный useEffect для запуска инструкции при попадании на страницу
+  // Проверяем localStorage напрямую, независимо от загрузки данных профиля
+  useEffect(() => {
+    // Функция для проверки и запуска инструкции
+    const checkAndStartOnboarding = () => {
+      try {
+        const stored = localStorage.getItem("completedSteps");
+        const parsed = stored ? JSON.parse(stored) : {};
+        const isProfileTutorialCompleted = !!parsed["profilePageSteps"];
+
+        // Если обучение не пройдено, запускаем его
+        if (!isProfileTutorialCompleted) {
+          const firstStep = profileSteps[0];
+          if (!firstStep?.element) return;
+
+          // Используем requestAnimationFrame для гарантии, что DOM готов
+          requestAnimationFrame(() => {
+            // Проверяем, что элемент уже есть в DOM
+            const element = document.querySelector(firstStep.element);
+            if (element) {
+              // Элемент уже есть, запускаем с небольшой задержкой
+              setTimeout(() => {
+                startOnboarding();
+              }, 200);
+            } else {
+              // Элемента еще нет, ждем его появления
+              waitForElement(firstStep.element, 5000)
+                .then(() => {
+                  // Дополнительная задержка для гарантии полного рендера
+                  requestAnimationFrame(() => {
+                    setTimeout(() => {
+                      startOnboarding();
+                    }, 200);
+                  });
+                })
+                .catch((err) => {
+                  console.warn("Onboarding start skipped:", err.message);
+                  // Пробуем еще раз через небольшую задержку
+                  setTimeout(() => {
+                    const retryElement = document.querySelector(
+                      firstStep.element
+                    );
+                    if (retryElement) {
+                      startOnboarding();
+                    }
+                  }, 500);
+                });
+            }
+          });
+        }
+      } catch (e) {
+        console.error("Error checking completedSteps:", e);
+      }
+    };
+
+    // Запускаем проверку после следующего кадра рендеринга
+    requestAnimationFrame(() => {
+      checkAndStartOnboarding();
+    });
+
+    // Также пробуем запустить через небольшую задержку на случай, если DOM еще не готов
+    const timeoutId = setTimeout(() => {
+      checkAndStartOnboarding();
+    }, 300);
+
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  }, [startOnboarding]);
 
   const handleInputChange = (field) => (e) => {
     const value = e.target.value;

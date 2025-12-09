@@ -134,7 +134,7 @@ export const TariffsCardMain = ({ tariffsData }) => {
     return (
       <div
         key={tariff.id}
-        className={`transition-all duration-700 rounded-full ${
+        className={`transition-all duration-700 rounded-[25px] ${
           tariff.canPay ? "hover:scale-102 hover:shadow-lg" : ""
         }`}
       >

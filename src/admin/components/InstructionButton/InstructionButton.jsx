@@ -160,7 +160,7 @@ const InstructionButton = ({ className = "", style = {} }) => {
             query: window.location.href,
           },
           // params: {
-          //   query: "https://app.mppulse.ru/settings/operating-expenses",
+          //   query: "https://app.mppulse.ru/other/shops",
           // },
           headers: token ? { Authorization: token } : {},
         });

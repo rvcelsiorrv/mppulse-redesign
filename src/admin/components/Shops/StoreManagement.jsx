@@ -15,6 +15,7 @@ import { useOnboarding } from "../../hooks/use-onboarding";
 import { shopsSteps, tableSteps } from "../../config/steps";
 import StoreHelpImg from "../../assets/store_help_img4.jpg";
 import InfoModal from "../InfoModal";
+import InstructionButton from "../InstructionButton/InstructionButton";
 
 export const StoreManagement = ({
   initialShopsData = [],
@@ -1417,31 +1418,37 @@ export const StoreManagement = ({
           <span className="text-[14px] text-[#1F2A44] font-bold">
             Управление магазинами
           </span>
-          <button
-            onClick={async () => {
-              if (!canAddShop) {
-                showMessage(
-                  "error",
-                  "Действие невозможно в связи с тарифным ограничением"
-                );
-                return;
-              }
+          <div className="flex items-center gap-2 max-[470px]:w-full">
+            <InstructionButton
+              className="max-[410px]:w-full block max-[1300px]:!hidden"
+              style={{ height: "36px" }}
+            />
+            <button
+              onClick={async () => {
+                if (!canAddShop) {
+                  showMessage(
+                    "error",
+                    "Действие невозможно в связи с тарифным ограничением"
+                  );
+                  return;
+                }
 
-              // Проверяем, привязана ли почта
-              const isEmailLinked = await checkEmailLinked();
-              if (!isEmailLinked) {
-                showMessage("error", "Сначала привяжите почту");
-                return;
-              }
+                // Проверяем, привязана ли почта
+                const isEmailLinked = await checkEmailLinked();
+                if (!isEmailLinked) {
+                  showMessage("error", "Сначала привяжите почту");
+                  return;
+                }
 
-              setIsModalOpen(true);
-            }}
-            id="add-shop-admin"
-            className="cursor-pointer flex justify-center items-center gap-[9px] text-[14px] text-[#ffff] rounded-[8px] bg-[#3F6BE8] h-[36px] max-[470px]:w-full w-[194px]"
-          >
-            Добавить магазин
-            <img src={PLUS_ICON} alt="plus" />
-          </button>
+                setIsModalOpen(true);
+              }}
+              id="add-shop-admin"
+              className="cursor-pointer flex justify-center items-center gap-[9px] text-[14px] text-[#ffff] rounded-[8px] bg-[#3F6BE8] h-[36px] max-[470px]:w-full w-[194px]"
+            >
+              Добавить магазин
+              <img src={PLUS_ICON} alt="plus" />
+            </button>
+          </div>
         </div>
         <DataTable
           data={filteredShopsData}

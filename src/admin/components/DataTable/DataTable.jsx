@@ -176,10 +176,17 @@ const DataTable = ({
   // Инициализация пагинации из пропсов
   useEffect(() => {
     if (pagination) {
-      setCurrentPage(pagination.currentPage || 1);
-      setItemsPerPage(pagination.itemsPerPage || 10);
+      const newCurrentPage = pagination.currentPage || 1;
+      const newItemsPerPage = pagination.itemsPerPage || 10;
+      // Обновляем только если значения действительно изменились
+      setCurrentPage((prev) =>
+        prev !== newCurrentPage ? newCurrentPage : prev
+      );
+      setItemsPerPage((prev) =>
+        prev !== newItemsPerPage ? newItemsPerPage : prev
+      );
     }
-  }, [pagination]);
+  }, [pagination?.currentPage, pagination?.itemsPerPage]);
 
   // Вычисление данных для отображения
   const getDisplayData = () => {

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useRef,
   useCallback,
+  useMemo,
 } from "react";
 import { createPortal } from "react-dom";
 import Selected from "../../Selected";
@@ -95,6 +96,10 @@ export const ArticleMonitoring = () => {
 
   const [categories, setCategories] = useState("all");
   const [allCategories, setAllCategories] = useState([]);
+
+  // Состояние пагинации
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
 
   // Флаг для предотвращения вызова getCardData при программном сбросе фильтров
   const isResettingFilters = useRef(false);
@@ -232,6 +237,13 @@ export const ArticleMonitoring = () => {
 
       // Теперь фильтрация происходит на сервере, поэтому просто устанавливаем данные
       setCardData(merged);
+
+      // Корректируем текущую страницу, если она превышает общее количество страниц
+      // Используем функциональную форму, чтобы получить актуальное значение itemsPerPage
+      setCurrentPage((prevPage) => {
+        const totalPages = Math.ceil(merged.length / itemsPerPage) || 1;
+        return prevPage > totalPages && totalPages > 0 ? totalPages : prevPage;
+      });
     } catch (error) {
       showMessage(
         "error",
@@ -1034,6 +1046,27 @@ export const ArticleMonitoring = () => {
     },
   ];
 
+  // Обработчики для изменения пагинации
+  const handlePageChange = useCallback((page) => {
+    setCurrentPage(page);
+  }, []);
+
+  const handleItemsPerPageChange = useCallback((newItemsPerPage) => {
+    setItemsPerPage(newItemsPerPage);
+    setCurrentPage(1); // Сбрасываем на первую страницу при изменении количества элементов
+  }, []);
+
+  // Мемоизируем объект пагинации, чтобы он не пересоздавался при каждом рендере
+  const paginationConfig = useMemo(
+    () => ({
+      currentPage,
+      itemsPerPage,
+      onPageChange: handlePageChange,
+      onItemsPerPageChange: handleItemsPerPageChange,
+    }),
+    [currentPage, itemsPerPage, handlePageChange, handleItemsPerPageChange]
+  );
+
   return (
     <div className="flex flex-col gap-4 mb-[80px]">
       <CardBody>
@@ -1080,10 +1113,7 @@ export const ArticleMonitoring = () => {
           isDashboardTable={true}
           data={cardData}
           columns={columns}
-          pagination={{
-            currentPage: 1,
-            itemsPerPage: 25,
-          }}
+          pagination={paginationConfig}
           actionButtons={true}
           loading={loading}
         />

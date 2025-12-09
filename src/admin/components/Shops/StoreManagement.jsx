@@ -1555,6 +1555,18 @@ export const StoreManagement = ({
               onClick={handleSaveEdit}
             />
           </div>
+          <div className="flex flex-col items-center justify-center">
+            <p className="text-[14px] leading-[18px]">
+              При создании токена, необходимо выбрать пять категорий: контент,
+              аналитика, продвижение, поставки и статистика.
+            </p>
+            <img
+              className="w-full"
+              src={StoreHelpImg}
+              alt=""
+              id="instruct-img"
+            />
+          </div>
         </div>
       </Modal>
 

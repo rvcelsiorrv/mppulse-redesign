@@ -12,7 +12,9 @@ import UniversalInput from "../UniversalInput/UniversalInput";
 import { showMessage } from "../../utils/notify";
 import { Tooltip, Checkbox, Spin } from "antd";
 import { useOnboarding } from "../../hooks/use-onboarding";
+import { useOnboardingContext } from "../../providers/OnboardingContext";
 import { shopsSteps, tableSteps } from "../../config/steps";
+import { waitForElement } from "../../utils/wait";
 import StoreHelpImg from "../../assets/store_help_img4.jpg";
 import InfoModal from "../InfoModal";
 import InstructionButton from "../InstructionButton/InstructionButton";
@@ -41,14 +43,93 @@ export const StoreManagement = ({
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
   const { start: startStepsShop } = useOnboarding(shopsSteps, "shopsSteps");
   const { start: startStepsTable } = useOnboarding(tableSteps, "tableSteps");
+  const { completedSteps } = useOnboardingContext();
+
+  // Создание мокового магазина для показа подсказок (мемоизируем, чтобы не создавать каждый раз)
+  const mockShop = useMemo(
+    () => ({
+      id: "mock-shop-tutorial",
+      shop_name: "Магазин",
+      api_key: "API-ключ",
+      month_revenue: 1500000,
+      stats: {
+        analytics: true,
+        content: true,
+        stats: true,
+        advert: true,
+        supplies: true,
+      },
+      managers: {
+        count: 3,
+        items: [
+          {
+            id: 1,
+            name: "Иван Иванов",
+            email: "ivan@example.com",
+            phone: "+7 (999) 123-45-67",
+            tg_login: "ivanov",
+          },
+        ],
+      },
+    }),
+    []
+  );
+
+  // Проверяем, нужно ли показывать моковый магазин
+  // Моковый магазин показывается ВСЕГДА, пока курс не пройден (независимо от наличия реальных магазинов)
+  const shouldShowMockShop = useMemo(() => {
+    const isTutorialCompleted =
+      completedSteps && completedSteps.tableSteps === true;
+    // Показываем моковый магазин только если курс не пройден
+    return !isTutorialCompleted;
+  }, [completedSteps]);
 
   useEffect(() => {
-    if (initialShopsData.length === 0) {
-      startStepsShop();
+    const hasRealShops =
+      initialShopsData &&
+      Array.isArray(initialShopsData) &&
+      initialShopsData.length > 0;
+
+    if (shouldShowMockShop) {
+      // Если показываем моковый магазин, нужно дождаться его рендера в DOM
+      // Ждем появления первого элемента таблицы перед запуском подсказок
+      waitForElement("#id-column-0", 5000)
+        .then(() => {
+          startStepsTable();
+        })
+        .catch((err) => {
+          console.warn(
+            "Не удалось дождаться появления таблицы для подсказок:",
+            err.message
+          );
+          // Пробуем запустить подсказки с задержкой, если элемент не найден
+          setTimeout(() => {
+            startStepsTable();
+          }, 500);
+        });
     } else {
-      startStepsTable();
+      // Курс пройден - запускаем подсказки в зависимости от наличия магазинов
+      if (!hasRealShops) {
+        // Если нет магазинов и курс пройден, запускаем подсказки для добавления магазина
+        startStepsShop();
+      } else {
+        // Если есть реальные магазины, запускаем подсказки для таблицы
+        waitForElement("#id-column-0", 5000)
+          .then(() => {
+            startStepsTable();
+          })
+          .catch((err) => {
+            console.warn(
+              "Не удалось дождаться появления таблицы для подсказок:",
+              err.message
+            );
+            setTimeout(() => {
+              startStepsTable();
+            }, 500);
+          });
+      }
     }
-  }, [initialShopsData.length]);
+  }, [shouldShowMockShop, initialShopsData, startStepsTable, startStepsShop]);
 
   // Вспомогательная функция для извлечения ID пользователя из localStorage.userInfo
   const getUserIdFromStorage = () => {
@@ -111,9 +192,20 @@ export const StoreManagement = ({
 
   // Фильтруем магазины для отображения: исключаем те, у которых api_key === "-"
   // В localStorage сохраняются все магазины без изменений
+  // Во время обучения показываем ТОЛЬКО моковый магазин, после обучения - только реальные
   const filteredShopsData = useMemo(() => {
+    // Если курс не пройден, показываем ТОЛЬКО моковый магазин
+    if (shouldShowMockShop) {
+      return [mockShop];
+    }
+
+    // Если курс пройден, показываем только реальные магазины
+    if (!Array.isArray(shopsData)) {
+      return [];
+    }
+
     return shopsData.filter((shop) => shop.api_key !== "-");
-  }, [shopsData]);
+  }, [shopsData, shouldShowMockShop, mockShop]);
 
   // Добавить магазин
   const handleAddShop = async () => {
@@ -276,6 +368,14 @@ export const StoreManagement = ({
   };
 
   const handleDeleteShop = async (id) => {
+    // Защита от удаления мокового магазина
+    if (id === "mock-shop-tutorial") {
+      showMessage("error", "Это демонстрационный магазин для обучения", {
+        key: "deleteShop",
+      });
+      return;
+    }
+
     const userId = getUserIdFromStorage();
     if (!userId || !id) {
       showMessage("error", "Не удалось получить данные для удаления", {
@@ -346,6 +446,14 @@ export const StoreManagement = ({
   };
 
   const handleEditShop = (shop) => {
+    // Защита от редактирования мокового магазина
+    if (shop.id === "mock-shop-tutorial") {
+      showMessage("error", "Это демонстрационный магазин для обучения", {
+        key: "editShop",
+      });
+      return;
+    }
+
     setEditingShop(shop);
     setEditApiKey(shop.api_key);
     setIsEditModalOpen(true);
@@ -476,6 +584,13 @@ export const StoreManagement = ({
   };
 
   const handleEditManagers = async (shop) => {
+    // Защита от редактирования менеджеров мокового магазина
+    if (shop.id === "mock-shop-tutorial") {
+      showMessage("error", "Это демонстрационный магазин для обучения", {
+        key: "editManagers",
+      });
+      return;
+    }
     setCurrentShop(shop);
     setSelectedManagers([]);
     setShopManagers([]);
@@ -740,6 +855,13 @@ export const StoreManagement = ({
   };
 
   const handleRefreshShop = async (shop) => {
+    // Защита от обновления мокового магазина
+    if (shop.id === "mock-shop-tutorial") {
+      showMessage("error", "Это демонстрационный магазин для обучения", {
+        key: "refreshShop",
+      });
+      return;
+    }
     await refreshShopData(shop, true);
   };
 
@@ -1454,7 +1576,12 @@ export const StoreManagement = ({
           data={filteredShopsData}
           columns={shopsColumns}
           height="auto"
-          onRowClick={handleEditShop}
+          onRowClick={(row) => {
+            // Защита от редактирования мокового магазина при клике на строку
+            if (row.id !== "mock-shop-tutorial") {
+              handleEditShop(row);
+            }
+          }}
         />
       </div>
 

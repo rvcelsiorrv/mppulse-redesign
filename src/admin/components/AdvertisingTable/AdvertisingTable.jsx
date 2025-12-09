@@ -643,7 +643,7 @@ const AdvertisingTable = ({
           columnSettings={columnSettings}
           className=""
           dynamicHeight={true}
-          maxHeight="400px"
+          maxHeight="550px"
           loading={loading}
         />
       </CardBody>

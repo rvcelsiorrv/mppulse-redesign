@@ -34,12 +34,12 @@ const Modal = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 px-3 flex items-center justify-center bg-[#1F2A4499]"
+      className="fixed inset-0 z-50 px-3 py-4 flex items-center justify-center bg-[#1F2A4499] overflow-y-auto"
       onClick={onClose}
     >
       <div
         className={cn(
-          "bg-white rounded-2xl p-5 max-w-lg w-full animate-fadeIn shadow-[0px_4px_14px_0px_#3F6BE840]",
+          "bg-white rounded-2xl p-5 max-w-lg w-full animate-fadeIn shadow-[0px_4px_14px_0px_#3F6BE840] my-auto max-h-[calc(100vh-2rem)] flex flex-col",
           className
         )}
         onClick={(e) => e.stopPropagation()}
@@ -47,7 +47,7 @@ const Modal = ({
         <div
           className={`flex ${
             title ? "justify-between" : "justify-end"
-          } items-center`}
+          } items-center flex-shrink-0`}
         >
           {title && (
             <div
@@ -69,7 +69,7 @@ const Modal = ({
             </button>
           )}
         </div>
-        {children}
+        <div className="overflow-y-auto flex-1 min-h-0 pr-1">{children}</div>
       </div>
     </div>,
     document.body

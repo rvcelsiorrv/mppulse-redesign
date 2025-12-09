@@ -11,6 +11,9 @@ import Selected from "../../Selected";
 import { CardBody } from "../../CardBody/CardBody";
 import DataTable from "../../DataTable/DataTable";
 import { Checkbox, Select, Tooltip } from "antd";
+import Tagify from "@yaireo/tagify";
+import "@yaireo/tagify/dist/tagify.css";
+import "./TagifyStyles.css";
 import { SearchInput } from "../../SearchInput";
 import { useMediaQuery } from "react-responsive";
 import axios from "axios";
@@ -86,7 +89,11 @@ export const ArticleMonitoring = () => {
   const [positionKeywords, setPositionKeywords] = useState([]);
   const [activePositionRow, setActivePositionRow] = useState(null);
   const [isSavingFocusKeys, setIsSavingFocusKeys] = useState(false);
+  const positionTagifyRef = useRef(null);
+  const positionTagifyInputRef = useRef(null);
   const [isCompetitorsModalOpen, setIsCompetitorsModalOpen] = useState(false);
+  const competitorTagifyRef = useRef(null);
+  const competitorTagifyInputRef = useRef(null);
   const [competitorSkus, setCompetitorSkus] = useState([]);
   const [activeCompetitorsRow, setActiveCompetitorsRow] = useState(null);
   const [isSavingCompetitors, setIsSavingCompetitors] = useState(false);
@@ -481,6 +488,719 @@ export const ArticleMonitoring = () => {
     setPositionKeywords([]);
   };
 
+  // Инициализация Tagify для поля ввода ключевых запросов
+  useEffect(() => {
+    if (!isPositionsModalOpen || !positionTagifyInputRef.current) {
+      return;
+    }
+
+    let tagify = null;
+
+    // Небольшая задержка для гарантии, что DOM готов
+    const initTimer = setTimeout(() => {
+      if (!positionTagifyInputRef.current) return;
+
+      // Инициализируем Tagify
+      tagify = new Tagify(positionTagifyInputRef.current, {
+        placeholder: "Добавьте запрос",
+        maxTags: 5,
+        dropdown: {
+          enabled: 0, // Отключаем выпадающий список
+        },
+        editTags: false,
+        duplicates: false,
+        trim: true,
+        whitelist: [],
+        blacklist: [],
+        addTagOnBlur: false, // Не добавлять тег при потере фокуса
+        pasteAsTags: false, // Отключаем автоматическую обработку вставки
+        // Не используем delimiters - теги добавляются только по Enter
+        transformTag: (tagData) => {
+          // Очищаем тег от лишних пробелов
+          if (tagData && tagData.value) {
+            tagData.value = tagData.value.trim();
+          }
+          return tagData;
+        },
+        callbacks: {
+          add: (e) => {
+            const tags = tagify.value
+              .map((tag) => {
+                const value = typeof tag === "string" ? tag : tag.value || "";
+                return value.trim();
+              })
+              .filter(Boolean);
+
+            const uniqueTags = Array.from(new Set(tags));
+
+            // Проверяем лимит тегов (на случай, если что-то пошло не так)
+            if (uniqueTags.length > 5) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage(
+                    "warning",
+                    "Можно добавить не более 5 ключевых запросов"
+                  );
+                }, 50);
+              });
+              const limitedTags = uniqueTags.slice(0, 5);
+              tagify.removeAllTags();
+              tagify.addTags(limitedTags);
+              setPositionKeywords(limitedTags);
+            } else {
+              setPositionKeywords(uniqueTags);
+            }
+          },
+          remove: (e) => {
+            const tags = tagify.value
+              .map((tag) => {
+                const value = typeof tag === "string" ? tag : tag.value || "";
+                return value.trim();
+              })
+              .filter(Boolean);
+            setPositionKeywords(tags);
+          },
+          invalid: (e) => {
+            // Срабатывает, когда тег не может быть добавлен (лимит, дубликат и т.д.)
+            const reason = e.detail?.message || "";
+            if (reason.includes("max") || tagify.value.length >= 5) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage(
+                    "warning",
+                    "Можно добавить не более 5 ключевых запросов"
+                  );
+                }, 50);
+              });
+            }
+          },
+        },
+      });
+
+      positionTagifyRef.current = tagify;
+
+      // Переопределяем обработку ввода, чтобы теги добавлялись только по Enter
+      const inputElement = tagify.input.element;
+      if (inputElement) {
+        const handleKeyDown = (e) => {
+          // Разрешаем только Enter для добавления тега
+          if (e.key === "Enter" || e.keyCode === 13) {
+            const inputValue = inputElement.value.trim();
+            if (!inputValue) {
+              e.preventDefault();
+              return;
+            }
+
+            // Проверяем лимит перед добавлением
+            if (tagify.value.length >= 5) {
+              e.preventDefault();
+              e.stopPropagation();
+              // Используем requestAnimationFrame для гарантированного отображения
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage(
+                    "warning",
+                    "Можно добавить не более 5 ключевых запросов"
+                  );
+                }, 50);
+              });
+              return;
+            }
+
+            // Предотвращаем стандартное поведение Tagify
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Проверяем, не является ли тег дубликатом
+            const existingTags = tagify.value.map((tag) =>
+              (typeof tag === "string" ? tag : tag.value || "")
+                .trim()
+                .toLowerCase()
+            );
+            if (existingTags.includes(inputValue.toLowerCase())) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Этот запрос уже добавлен");
+                }, 50);
+              });
+              inputElement.value = "";
+              tagify.input.set.call(tagify, "");
+              return;
+            }
+
+            // Сохраняем количество тегов до добавления
+            const tagsBeforeAdd = tagify.value.length;
+
+            // Добавляем тег вручную
+            tagify.addTags(inputValue);
+
+            // Проверяем, был ли тег действительно добавлен
+            const tagsAfterAdd = tagify.value.length;
+            if (tagsBeforeAdd === tagsAfterAdd && tagsAfterAdd >= 5) {
+              // Тег не был добавлен из-за лимита
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage(
+                    "warning",
+                    "Можно добавить не более 5 ключевых запросов"
+                  );
+                }, 50);
+              });
+            }
+
+            // Очищаем поле ввода
+            inputElement.value = "";
+            tagify.input.set.call(tagify, "");
+          }
+        };
+
+        // Добавляем обработчик в фазе capture, чтобы перехватить до Tagify
+        inputElement.addEventListener("keydown", handleKeyDown, {
+          capture: true,
+        });
+
+        // Сохраняем ссылку для очистки
+        tagify._customKeyHandler = handleKeyDown;
+        tagify._customInputElement = inputElement;
+      }
+
+      // Обработка вставки через контекстное меню
+      const handlePaste = (e) => {
+        const pastedText = (e.clipboardData || window.clipboardData).getData(
+          "text"
+        );
+        if (pastedText) {
+          e.preventDefault();
+
+          // Разделяем по запятым и добавляем теги
+          const tags = pastedText
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean);
+
+          if (tags.length === 0) return;
+
+          // Получаем существующие теги
+          const existingTags = tagify.value.map((tag) =>
+            (typeof tag === "string" ? tag : tag.value || "")
+              .trim()
+              .toLowerCase()
+          );
+
+          // Фильтруем дубликаты и проверяем лимит
+          const uniqueTags = tags.filter(
+            (tag) => !existingTags.includes(tag.toLowerCase())
+          );
+
+          const currentCount = tagify.value.length;
+          const availableSlots = 5 - currentCount;
+
+          if (availableSlots <= 0) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                showMessage(
+                  "warning",
+                  "Можно добавить не более 5 ключевых запросов"
+                );
+              }, 50);
+            });
+            return;
+          }
+
+          const tagsToAdd = uniqueTags.slice(0, availableSlots);
+
+          if (tagsToAdd.length > 0) {
+            const tagsBeforeAdd = tagify.value.length;
+            tagify.addTags(tagsToAdd);
+            const tagsAfterAdd = tagify.value.length;
+
+            // Если не все теги были добавлены из-за лимита
+            if (
+              tagsAfterAdd - tagsBeforeAdd < tagsToAdd.length &&
+              tagsAfterAdd >= 5
+            ) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage(
+                    "warning",
+                    "Можно добавить не более 5 ключевых запросов"
+                  );
+                }, 50);
+              });
+            }
+          }
+
+          // Показываем предупреждения
+          if (tags.length > uniqueTags.length) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                showMessage(
+                  "warning",
+                  "Некоторые запросы уже добавлены и были пропущены"
+                );
+              }, 50);
+            });
+          }
+
+          if (uniqueTags.length > tagsToAdd.length) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                showMessage(
+                  "warning",
+                  `Добавлено только ${tagsToAdd.length} из ${uniqueTags.length} запросов. Можно добавить не более 5 ключевых запросов`
+                );
+              }, 50);
+            });
+          }
+        }
+      };
+
+      if (inputElement) {
+        inputElement.addEventListener("paste", handlePaste);
+        tagify._customPasteHandler = handlePaste;
+      }
+
+      // Устанавливаем начальные значения
+      if (positionKeywords.length > 0) {
+        tagify.addTags(positionKeywords);
+      }
+    }, 100);
+
+    return () => {
+      clearTimeout(initTimer);
+      if (tagify) {
+        // Удаляем кастомные обработчики
+        if (tagify._customKeyHandler && tagify._customInputElement) {
+          tagify._customInputElement.removeEventListener(
+            "keydown",
+            tagify._customKeyHandler,
+            { capture: true }
+          );
+        }
+        if (tagify._customPasteHandler && tagify._customInputElement) {
+          tagify._customInputElement.removeEventListener(
+            "paste",
+            tagify._customPasteHandler
+          );
+        }
+        tagify.destroy();
+        tagify = null;
+      }
+      if (positionTagifyRef.current) {
+        positionTagifyRef.current = null;
+      }
+    };
+  }, [isPositionsModalOpen]);
+
+  // Синхронизируем Tagify с positionKeywords только при открытии модального окна
+  // Убираем positionKeywords из зависимостей, чтобы избежать циклов обновлений
+  useEffect(() => {
+    if (!isPositionsModalOpen || !positionTagifyRef.current) {
+      return;
+    }
+
+    // Синхронизируем только один раз при открытии модального окна
+    const syncTimer = setTimeout(() => {
+      if (!positionTagifyRef.current) return;
+
+      const currentTags = positionTagifyRef.current.value
+        .map((tag) => (typeof tag === "string" ? tag : tag.value) || "")
+        .filter(Boolean);
+
+      const expectedTags = positionKeywords.filter(Boolean);
+
+      // Синхронизируем только если теги действительно отличаются
+      const tagsChanged =
+        currentTags.length !== expectedTags.length ||
+        currentTags.some(
+          (tag, index) => tag.trim() !== expectedTags[index]?.trim()
+        );
+
+      if (tagsChanged && expectedTags.length >= 0) {
+        positionTagifyRef.current.removeAllTags();
+        if (expectedTags.length > 0) {
+          positionTagifyRef.current.addTags(expectedTags);
+        }
+      }
+    }, 250);
+
+    return () => clearTimeout(syncTimer);
+  }, [isPositionsModalOpen]); // Убираем positionKeywords из зависимостей
+
+  // Инициализация Tagify для поля ввода артикулов конкурентов
+  useEffect(() => {
+    if (!isCompetitorsModalOpen || !competitorTagifyInputRef.current) {
+      return;
+    }
+
+    let tagify = null;
+
+    // Небольшая задержка для гарантии, что DOM готов
+    const initTimer = setTimeout(() => {
+      if (!competitorTagifyInputRef.current) return;
+
+      // Инициализируем Tagify
+      tagify = new Tagify(competitorTagifyInputRef.current, {
+        placeholder: "Добавьте артикул",
+        maxTags: 5,
+        dropdown: {
+          enabled: 0, // Отключаем выпадающий список
+        },
+        editTags: false,
+        duplicates: false,
+        trim: true,
+        whitelist: [],
+        blacklist: [],
+        addTagOnBlur: false, // Не добавлять тег при потере фокуса
+        pasteAsTags: false, // Отключаем автоматическую обработку вставки
+        transformTag: (tagData) => {
+          // Оставляем только цифры
+          if (tagData && tagData.value) {
+            const originalValue = tagData.value;
+            const digitsOnly = originalValue.replace(/\D/g, "").trim();
+
+            // Если после удаления не-цифр значение стало пустым или изменилось (были буквы),
+            // возвращаем null, чтобы тег не добавился
+            if (!digitsOnly || originalValue !== digitsOnly) {
+              return null;
+            }
+
+            tagData.value = digitsOnly;
+          }
+          return tagData;
+        },
+        validate: (tagData) => {
+          // Дополнительная валидация: проверяем, что тег содержит только цифры
+          if (tagData && tagData.value) {
+            const value = String(tagData.value).trim();
+            // Если есть не-цифры или значение пустое, тег невалиден
+            if (!value || !/^\d+$/.test(value)) {
+              return false;
+            }
+          }
+          return true;
+        },
+        callbacks: {
+          add: (e) => {
+            const tags = tagify.value
+              .map((tag) => {
+                const value = typeof tag === "string" ? tag : tag.value || "";
+                return value.replace(/\D/g, "").trim();
+              })
+              .filter(Boolean);
+
+            const uniqueTags = Array.from(new Set(tags));
+
+            // Проверяем лимит тегов (на случай, если что-то пошло не так)
+            if (uniqueTags.length > 5) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Можно добавить не более 5 артикулов");
+                }, 50);
+              });
+              const limitedTags = uniqueTags.slice(0, 5);
+              tagify.removeAllTags();
+              tagify.addTags(limitedTags);
+              setCompetitorSkus(limitedTags);
+            } else {
+              setCompetitorSkus(uniqueTags);
+            }
+          },
+          remove: (e) => {
+            const tags = tagify.value
+              .map((tag) => {
+                const value = typeof tag === "string" ? tag : tag.value || "";
+                return value.replace(/\D/g, "").trim();
+              })
+              .filter(Boolean);
+            setCompetitorSkus(tags);
+          },
+          invalid: (e) => {
+            // Срабатывает, когда тег не может быть добавлен (лимит, дубликат, невалидный и т.д.)
+            const reason = e.detail?.message || "";
+            const tagValue = e.detail?.data?.value || "";
+
+            // Проверяем, содержит ли тег буквы
+            if (tagValue && /[a-zA-Zа-яА-Я]/.test(tagValue)) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage(
+                    "warning",
+                    "Артикул должен содержать только цифры"
+                  );
+                }, 50);
+              });
+              return;
+            }
+
+            if (reason.includes("max") || tagify.value.length >= 5) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Можно добавить не более 5 артикулов");
+                }, 50);
+              });
+            }
+          },
+        },
+      });
+
+      competitorTagifyRef.current = tagify;
+
+      // Переопределяем обработку ввода, чтобы теги добавлялись только по Enter
+      const inputElement = tagify.input.element;
+      if (inputElement) {
+        const handleKeyDown = (e) => {
+          // Разрешаем только Enter для добавления тега
+          if (e.key === "Enter" || e.keyCode === 13) {
+            const originalValue = inputElement.value.trim();
+            const inputValue = originalValue.replace(/\D/g, "").trim();
+
+            // Если значение пустое или содержит только буквы, не добавляем тег
+            if (!inputValue) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (originalValue && /[a-zA-Zа-яА-Я]/.test(originalValue)) {
+                requestAnimationFrame(() => {
+                  setTimeout(() => {
+                    showMessage(
+                      "warning",
+                      "Артикул должен содержать только цифры"
+                    );
+                  }, 50);
+                });
+              }
+              inputElement.value = "";
+              tagify.input.set.call(tagify, "");
+              return;
+            }
+
+            // Проверяем лимит перед добавлением
+            if (tagify.value.length >= 5) {
+              e.preventDefault();
+              e.stopPropagation();
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Можно добавить не более 5 артикулов");
+                }, 50);
+              });
+              return;
+            }
+
+            // Предотвращаем стандартное поведение Tagify
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Проверяем, не является ли тег дубликатом
+            const existingTags = tagify.value.map((tag) =>
+              (typeof tag === "string" ? tag : tag.value || "")
+                .replace(/\D/g, "")
+                .trim()
+                .toLowerCase()
+            );
+            if (existingTags.includes(inputValue.toLowerCase())) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Этот артикул уже добавлен");
+                }, 50);
+              });
+              inputElement.value = "";
+              tagify.input.set.call(tagify, "");
+              return;
+            }
+
+            // Сохраняем количество тегов до добавления
+            const tagsBeforeAdd = tagify.value.length;
+
+            // Добавляем тег вручную
+            tagify.addTags(inputValue);
+
+            // Проверяем, был ли тег действительно добавлен
+            const tagsAfterAdd = tagify.value.length;
+            if (tagsBeforeAdd === tagsAfterAdd && tagsAfterAdd >= 5) {
+              // Тег не был добавлен из-за лимита
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Можно добавить не более 5 артикулов");
+                }, 50);
+              });
+            }
+
+            // Очищаем поле ввода
+            inputElement.value = "";
+            tagify.input.set.call(tagify, "");
+          }
+        };
+
+        // Добавляем обработчик в фазе capture, чтобы перехватить до Tagify
+        inputElement.addEventListener("keydown", handleKeyDown, {
+          capture: true,
+        });
+
+        // Сохраняем ссылку для очистки
+        tagify._customKeyHandler = handleKeyDown;
+        tagify._customInputElement = inputElement;
+      }
+
+      // Обработка вставки через контекстное меню
+      const handlePaste = (e) => {
+        const pastedText = (e.clipboardData || window.clipboardData).getData(
+          "text"
+        );
+        if (pastedText) {
+          e.preventDefault();
+
+          // Разделяем по запятым и оставляем только цифры
+          const tags = pastedText
+            .split(",")
+            .map((tag) => tag.replace(/\D/g, "").trim())
+            .filter(Boolean);
+
+          if (tags.length === 0) return;
+
+          // Получаем существующие теги
+          const existingTags = tagify.value.map((tag) =>
+            (typeof tag === "string" ? tag : tag.value || "")
+              .replace(/\D/g, "")
+              .trim()
+              .toLowerCase()
+          );
+
+          // Фильтруем дубликаты и проверяем лимит
+          const uniqueTags = tags.filter(
+            (tag) => !existingTags.includes(tag.toLowerCase())
+          );
+
+          const currentCount = tagify.value.length;
+          const availableSlots = 5 - currentCount;
+
+          if (availableSlots <= 0) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                showMessage("warning", "Можно добавить не более 5 артикулов");
+              }, 50);
+            });
+            return;
+          }
+
+          const tagsToAdd = uniqueTags.slice(0, availableSlots);
+
+          if (tagsToAdd.length > 0) {
+            const tagsBeforeAdd = tagify.value.length;
+            tagify.addTags(tagsToAdd);
+            const tagsAfterAdd = tagify.value.length;
+
+            // Если не все теги были добавлены из-за лимита
+            if (
+              tagsAfterAdd - tagsBeforeAdd < tagsToAdd.length &&
+              tagsAfterAdd >= 5
+            ) {
+              requestAnimationFrame(() => {
+                setTimeout(() => {
+                  showMessage("warning", "Можно добавить не более 5 артикулов");
+                }, 50);
+              });
+            }
+          }
+
+          // Показываем предупреждения
+          if (tags.length > uniqueTags.length) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                showMessage(
+                  "warning",
+                  "Некоторые артикулы уже добавлены и были пропущены"
+                );
+              }, 50);
+            });
+          }
+
+          if (uniqueTags.length > tagsToAdd.length) {
+            requestAnimationFrame(() => {
+              setTimeout(() => {
+                showMessage(
+                  "warning",
+                  `Добавлено только ${tagsToAdd.length} из ${uniqueTags.length} артикулов. Можно добавить не более 5 артикулов`
+                );
+              }, 50);
+            });
+          }
+        }
+      };
+
+      if (inputElement) {
+        inputElement.addEventListener("paste", handlePaste);
+        tagify._customPasteHandler = handlePaste;
+      }
+
+      // Устанавливаем начальные значения
+      if (competitorSkus.length > 0) {
+        tagify.addTags(competitorSkus);
+      }
+    }, 100);
+
+    return () => {
+      clearTimeout(initTimer);
+      if (tagify) {
+        // Удаляем кастомные обработчики
+        if (tagify._customKeyHandler && tagify._customInputElement) {
+          tagify._customInputElement.removeEventListener(
+            "keydown",
+            tagify._customKeyHandler,
+            { capture: true }
+          );
+        }
+        if (tagify._customPasteHandler && tagify._customInputElement) {
+          tagify._customInputElement.removeEventListener(
+            "paste",
+            tagify._customPasteHandler
+          );
+        }
+        tagify.destroy();
+        tagify = null;
+      }
+      if (competitorTagifyRef.current) {
+        competitorTagifyRef.current = null;
+      }
+    };
+  }, [isCompetitorsModalOpen]);
+
+  // Синхронизируем Tagify конкурентов с competitorSkus только при открытии модального окна
+  useEffect(() => {
+    if (!isCompetitorsModalOpen || !competitorTagifyRef.current) {
+      return;
+    }
+
+    // Синхронизируем только один раз при открытии модального окна
+    const syncTimer = setTimeout(() => {
+      if (!competitorTagifyRef.current) return;
+
+      const currentTags = competitorTagifyRef.current.value
+        .map((tag) => (typeof tag === "string" ? tag : tag.value) || "")
+        .map((tag) => tag.replace(/\D/g, "").trim())
+        .filter(Boolean);
+
+      const expectedTags = competitorSkus
+        .map((tag) => tag.replace(/\D/g, "").trim())
+        .filter(Boolean);
+
+      // Синхронизируем только если теги действительно отличаются
+      const tagsChanged =
+        currentTags.length !== expectedTags.length ||
+        currentTags.some(
+          (tag, index) => tag.trim() !== expectedTags[index]?.trim()
+        );
+
+      if (tagsChanged && expectedTags.length >= 0) {
+        competitorTagifyRef.current.removeAllTags();
+        if (expectedTags.length > 0) {
+          competitorTagifyRef.current.addTags(expectedTags);
+        }
+      }
+    }, 250);
+
+    return () => clearTimeout(syncTimer);
+  }, [isCompetitorsModalOpen]);
+
   const handleOpenCompetitorsModal = async (row) => {
     // Проверяем привязку Telegram перед открытием модального окна
     const hasTelegram = await checkTelegramBinding();
@@ -552,9 +1272,20 @@ export const ArticleMonitoring = () => {
   const handlePositionsModalSave = async () => {
     if (!activePositionRow) return;
 
+    // Получаем актуальные значения из Tagify, если он инициализирован
+    let keywordsToSave = positionKeywords;
+    if (positionTagifyRef.current) {
+      const tagsFromTagify = positionTagifyRef.current.value
+        .map((tag) => (typeof tag === "string" ? tag : tag.value || "").trim())
+        .filter(Boolean);
+      if (tagsFromTagify.length > 0) {
+        keywordsToSave = tagsFromTagify;
+      }
+    }
+
     const normalizedKeywords = Array.from(
       new Set(
-        positionKeywords
+        keywordsToSave
           .map((key) => (typeof key === "string" ? key.trim() : ""))
           .filter((key) => key.length > 0)
       )
@@ -599,9 +1330,24 @@ export const ArticleMonitoring = () => {
   const handleCompetitorsModalSave = async () => {
     if (!activeCompetitorsRow) return;
 
+    // Получаем актуальные значения из Tagify, если он инициализирован
+    let skusToSave = competitorSkus;
+    if (competitorTagifyRef.current) {
+      const tagsFromTagify = competitorTagifyRef.current.value
+        .map((tag) =>
+          (typeof tag === "string" ? tag : tag.value || "")
+            .replace(/\D/g, "")
+            .trim()
+        )
+        .filter(Boolean);
+      if (tagsFromTagify.length > 0) {
+        skusToSave = tagsFromTagify;
+      }
+    }
+
     const normalizedSkus = Array.from(
       new Set(
-        competitorSkus
+        skusToSave
           .map((value) => {
             if (typeof value === "number" && Number.isFinite(value)) {
               return value.toString();
@@ -1137,20 +1883,16 @@ export const ArticleMonitoring = () => {
                 Введите ключевые запросы для мониторинга
               </div>
               <div className="text-[12px] text-[#6C7A99]">
-                После ввода ключевого запроса нажмите на него в выпадающем
-                списке или нажмите "Enter"
+                После ввода ключевого запроса нажмите "Enter"
               </div>
             </div>
-            <Select
-              suffixIcon={false}
-              mode="tags"
-              style={{ width: "100%" }}
-              value={positionKeywords}
-              onChange={handlePositionKeywordsChange}
-              placeholder="Добавьте запрос"
-              tokenSeparators={[","]}
-              className="[&_.ant-select-selector]:border-[#d9d9d9]!"
-            />
+            <div className="w-full">
+              <input
+                ref={positionTagifyInputRef}
+                type="text"
+                className="w-full"
+              />
+            </div>
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -1182,20 +1924,16 @@ export const ArticleMonitoring = () => {
                 Введите артикулы конкурентов для мониторинга
               </div>
               <div className="text-[12px] text-[#6C7A99]">
-                После ввода значения нажмите на него в выпадающем списке или
-                нажмите "Enter"
+                После ввода значения нажмите "Enter"
               </div>
             </div>
-            <Select
-              suffixIcon={false}
-              mode="tags"
-              style={{ width: "100%" }}
-              value={competitorSkus}
-              onChange={handleCompetitorSkusChange}
-              placeholder="Добавьте артикул"
-              tokenSeparators={[","]}
-              className="[&_.ant-select-selector]:border-[#d9d9d9]!"
-            />
+            <div className="w-full">
+              <input
+                ref={competitorTagifyInputRef}
+                type="text"
+                className="w-full"
+              />
+            </div>
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"

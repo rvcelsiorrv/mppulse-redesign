@@ -1,0 +1,22 @@
+/* Стили для Tagify в модальных окнах мониторинга */
+
+.tagify {
+  border-radius: 8px;
+  min-height: 38px;
+}
+
+.tagify__input {
+  padding: 4px 0px;
+  font-size: 14px;
+}
+
+.tagify__tag {
+  border-radius: 8px;
+  max-height: 36px;
+  font-size: 14px;
+  margin: 5px 4px;
+}
+
+.tagify__tag:hover {
+  transform: none !important;
+}

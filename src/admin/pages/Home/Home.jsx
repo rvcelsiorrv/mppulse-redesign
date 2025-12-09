@@ -57,8 +57,7 @@ const Home = () => {
             </div>
             {/* gap-6 max-[768px]:gap-[42px] min-[360px]:flex min-[360px]:flex-col min-[768px]:flex-row min-[1600px]:hidden */}
             <div
-              className="grid grid-cols-2 gap-6 min-[1400px]:hidden
-            max-md:grid max-md:grid-cols-1
+              className="min-[1400px]:hidden
             "
             >
               <ActivityChart
@@ -68,36 +67,36 @@ const Home = () => {
                 link={"top-products"}
               />
               {/* min-[360px]:w-[350px] min-[768px]:w-[324px] min-[1600px]:w-[324px] */}
-              <div className="h-auto min-[1600px]:w-[324px]">
+              {/* <div className="h-auto min-[1600px]:w-[324px]">
                 <LineChart
                   startDate={dateRange[0]?.format("YYYY-MM-DD")}
                   endDate={dateRange[1]?.format("YYYY-MM-DD")}
                 />
-              </div>
+              </div> */}
             </div>
             {/* min-[360px]:w-[350px] min-[768px]:w-[672px] min-[1600px]:w-[1020px] */}
-            <div className="min-[1600px]:w-[1020px] min-w-0">
+            {/* <div className="min-[1600px]:w-[1020px] min-w-0">
               <DashboardTable
                 startDate={dateRange[0]?.format("YYYY-MM-DD")}
                 endDate={dateRange[1]?.format("YYYY-MM-DD")}
               />
-            </div>
+            </div> */}
           </div>
           {/* flex flex-col gap-[40px] min-[360px]:hidden min-[1600px]:flex */}
-          <div className="flex flex-col gap-6 min-[1600px]:flex max-[1400px]:hidden ">
+          <div className="flex flex-col gap-5 min-[1600px]:flex max-[1400px]:hidden ">
             <ActivityChart
               chartTitle="Топ 5 товаров по прибыли"
               startDate={dateRange[0]?.format("YYYY-MM-DD")}
               endDate={dateRange[1]?.format("YYYY-MM-DD")}
               link={"top-products"}
             />
-            <div className="min-[360px]:w-[350px] min-[768px]:w-[324px] min-[1600px]:w-[324px]">
-              <LineChart
-                startDate={dateRange[0]?.format("YYYY-MM-DD")}
-                endDate={dateRange[1]?.format("YYYY-MM-DD")}
-              />
-            </div>
           </div>
+        </div>
+        <div className="w-full min-w-0 mt-6">
+          <DashboardTable
+            startDate={dateRange[0]?.format("YYYY-MM-DD")}
+            endDate={dateRange[1]?.format("YYYY-MM-DD")}
+          />
         </div>
       </div>
     </main>

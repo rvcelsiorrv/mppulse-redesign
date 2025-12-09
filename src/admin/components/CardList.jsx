@@ -432,7 +432,7 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
   };
 
   return (
-    <div className="w-full flex flex-col items-center my-[20px] mx-auto">
+    <div className="w-full flex flex-col items-center my-6 mx-auto">
       {/* Кнопка настроек виджетов */}
       <div className="w-full max-w-[1368px] flex justify-end mb-4">
         <button
@@ -473,7 +473,7 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
 
       {/* Сетка карточек */}
       <div
-        className="grid w-full max-w-[1368px] mx-auto gap-[12px] 
+        className="grid w-full max-w-[1368px]  gap-[12px] 
       grid-cols-[repeat(auto-fit,minmax(300px,1fr))]
       max-[1187px]:grid-cols-3
       max-[1024px]:grid-cols-2

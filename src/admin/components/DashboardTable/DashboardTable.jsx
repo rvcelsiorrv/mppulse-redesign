@@ -759,6 +759,7 @@ export const DashboardTable = ({
 
       {/* Модальное окно настроек */}
       <ColumnSettings
+        // dndState
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         columns={columns}

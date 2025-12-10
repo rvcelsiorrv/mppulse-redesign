@@ -23,11 +23,25 @@ const getCookie = (name) => {
 const detectBrowser = () => {
   const ua = navigator.userAgent;
 
+  // Проверяем Яндекс Браузер (включая iOS)
   if (ua.includes("YaBrowser")) {
     return "yandex";
   }
+
+  // Проверяем Edge (включая iOS - EdgiOS)
+  // Важно: EdgiOS должен проверяться до общей проверки Edg
+  if (ua.includes("EdgiOS")) {
+    return "edge";
+  }
   if (ua.includes("Edg")) {
     return "edge";
+  }
+
+  // Проверяем Chrome (включая iOS - CriOS)
+  // ВАЖНО: CriOS должен проверяться ДО общей проверки Chrome и ДО проверки Safari
+  // потому что на iOS Chrome использует WebKit и в userAgent есть "Safari"
+  if (ua.includes("CriOS")) {
+    return "chrome";
   }
   if (
     ua.includes("Chrome") &&
@@ -36,6 +50,8 @@ const detectBrowser = () => {
   ) {
     return "chrome";
   }
+
+  // Safari определяется последним, исключая все остальные браузеры
   const isSafari =
     /^((?!chrome|android|crios|fxios|edgios|yabrowser).)*safari/i.test(ua);
   if (isSafari) {

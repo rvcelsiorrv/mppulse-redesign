@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef, useMemo } from "react";
 import { ShopContext } from "../../providers/ShopContext.jsx";
 import Chart from "react-apexcharts";
 import { useViewport } from "../../hooks/use-viewport";
@@ -312,9 +312,73 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
     selectedArticle,
   ]);
 
+  // Создаем массив меток для оси X с помощью useMemo
+  // Если дат больше 90, показываем только каждую 4-ю дату (начиная с первой)
+  // Если дат больше 50 и ≤ 90, показываем каждую 2-ю дату (начиная с первой)
+  // Если дат 50 или меньше, показываем все даты (каждый день)
+  const xAxisLabels = useMemo(() => {
+    if (!dates || dates.length === 0) {
+      return [];
+    }
+
+    const labels = dates.map((date, index) => {
+      if (dates.length > 90) {
+        // Показываем только каждую 4-ю дату (индексы 0, 4, 8, 12, ...)
+        if (index % 4 === 0) {
+          return formatDateToDDMMYYYY(date);
+        }
+        return ""; // Пустая строка для остальных дат
+      } else if (dates.length > 50) {
+        // Если дат больше 50 и ≤ 90, показываем каждую 2-ю дату (индексы 0, 2, 4, 6, ...)
+        if (index % 2 === 0) {
+          return formatDateToDDMMYYYY(date);
+        }
+        return ""; // Пустая строка для остальных дат
+      } else {
+        // Если дат 50 или меньше, показываем все даты (каждый день)
+        return formatDateToDDMMYYYY(date);
+      }
+    });
+
+    // Логи для отладки
+    console.log("=== BigChart Debug Info ===");
+    console.log("📊 Количество дат (dates.length):", dates.length);
+    console.log("📋 Первые 5 дат:", dates.slice(0, 5));
+    console.log("📋 Последние 5 дат:", dates.slice(-5));
+    console.log("🏷️ Длина массива меток (xAxisLabels.length):", labels.length);
+    console.log("🏷️ Первые 10 меток:", labels.slice(0, 10));
+    console.log(
+      "🏷️ Количество непустых меток:",
+      labels.filter((label) => label !== "").length
+    );
+    console.log(
+      "🏷️ Индексы непустых меток:",
+      labels
+        .map((label, idx) => (label !== "" ? idx : null))
+        .filter((idx) => idx !== null)
+        .slice(0, 10)
+    );
+    console.log("===========================");
+
+    return labels;
+  }, [dates]);
+
+  // Вычисляем высоту графика в зависимости от ширины экрана и количества дат
+  // Если дат ≤ 50 и показываются все даты, увеличиваем высоту для повернутых дат
+  // Если width не определена, используем значение по умолчанию для мобильных устройств
+  const screenWidth = width || 640; // Fallback для мобильных устройств
+  const baseChartHeight =
+    screenWidth <= 640 ? 350 : screenWidth <= 1024 ? 380 : 520;
+  const chartHeight =
+    dates.length <= 50 ? baseChartHeight + 60 : baseChartHeight;
+
+  // Вычисляем нижний padding в зависимости от количества дат
+  // Если дат ≤ 50 и показываются все даты, нужно значительно больше места для повернутых дат
+  const gridBottomPadding = dates.length <= 50 ? 80 : 50;
+
   const options = {
     chart: {
-      height: 350,
+      height: chartHeight,
       toolbar: {
         show: false,
       },
@@ -382,9 +446,33 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
       labels: {
         rotate: -45,
         rotateAlways: true, // Всегда поворачивать метки
+        hideOverlappingLabels: false, // Отключаем автоматическое скрытие меток
         style: {
           colors: "#6C7A99",
           fontSize: "12px",
+        },
+        formatter: function (value, timestamp, opts) {
+          // Находим индекс даты в массиве dates по значению value
+          const index = dates.findIndex((date) => date === value);
+
+          if (index !== -1 && xAxisLabels[index] !== undefined) {
+            const label = xAxisLabels[index] || "";
+
+            // Логируем первые 10 вызовов и каждую 20-ю метку
+            if (index < 10 || index % 20 === 0) {
+              console.log(
+                `🔤 Formatter [${index}]: value="${value}", label="${label}", xAxisLabels.length=${xAxisLabels.length}`
+              );
+            }
+
+            return label;
+          }
+
+          // Fallback если не нашли индекс
+          console.warn(
+            `⚠️ Formatter: не найден индекс для value="${value}", используем fallback`
+          );
+          return formatDateToDDMMYYYY(value);
         },
       },
       axisTicks: {
@@ -427,7 +515,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
         top: 0,
         right: 10,
         left: 20,
-        bottom: 10,
+        bottom: gridBottomPadding, // Динамический padding в зависимости от количества дат
       },
     },
     colors: ["#36A2EB"],
@@ -436,13 +524,31 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
         breakpoint: 640,
         options: {
           chart: {
-            height: 350,
+            height: chartHeight,
           },
           xaxis: {
             labels: {
               rotate: -45,
               style: {
                 fontSize: "8px",
+              },
+              formatter: function (value, timestamp, opts) {
+                // Находим индекс даты в массиве dates по значению value
+                const index = dates.findIndex((date) => date === value);
+
+                if (index !== -1 && xAxisLabels[index] !== undefined) {
+                  const label = xAxisLabels[index] || "";
+
+                  // Логируем первые 10 вызовов и каждую 20-ю метку (responsive)
+                  if (index < 10 || index % 20 === 0) {
+                    console.log(
+                      `📱 Responsive Formatter [${index}]: value="${value}", label="${label}"`
+                    );
+                  }
+
+                  return label;
+                }
+                return formatDateToDDMMYYYY(value);
               },
             },
           },
@@ -451,6 +557,11 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
               style: {
                 fontSize: "8px",
               },
+            },
+          },
+          grid: {
+            padding: {
+              bottom: gridBottomPadding, // Динамический padding в зависимости от количества дат
             },
           },
         },
@@ -535,25 +646,30 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
           </div>
         )}
       </div>
-      <div className="max-sm:h-[350px]">
+      <div
+        style={{
+          paddingBottom: dates.length <= 50 ? "20px" : "0",
+          minHeight: screenWidth <= 640 ? "350px" : "auto",
+        }}
+      >
         {loading ? (
           <div
             className="flex items-center justify-center"
-            style={{ height: width <= 640 ? 350 : width <= 1024 ? 395 : 535 }}
+            style={{ height: chartHeight }}
           >
             <div className="text-[#6C7A99]">Загрузка данных...</div>
           </div>
         ) : error ? (
           <div
             className="flex items-center justify-center"
-            style={{ height: width <= 640 ? 350 : width <= 1024 ? 395 : 535 }}
+            style={{ height: chartHeight }}
           >
             <div className="text-red-500">{error}</div>
           </div>
         ) : noData ? (
           <div
             className="flex items-center justify-center"
-            style={{ height: width <= 640 ? 350 : width <= 1024 ? 395 : 535 }}
+            style={{ height: chartHeight }}
           >
             <div className="text-[#6C7A99]">Нет данных для отображения</div>
           </div>
@@ -562,7 +678,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
             options={options}
             series={series}
             type="line"
-            height={width <= 640 ? 350 : width <= 1024 ? 380 : 520}
+            height={chartHeight}
             className="px-5 overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:h-1
                       [&::-webkit-scrollbar-track]:bg-[#E3E8F5]
                       [&::-webkit-scrollbar-track]:mx-5        
@@ -573,7 +689,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
                       scrollbar-thin 
                       scrollbar-track-[#E3E8F5] 
                       scrollbar-thumb-[#3F6BE8] 
-                      scrollbar-thumb-rounded max-sm:!min-h-[322px] max-sm:h-[320px]"
+                      scrollbar-thumb-rounded"
           />
         )}
       </div>

@@ -337,18 +337,18 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
       if (dates.length > 90) {
         // Показываем только каждую 4-ю дату (индексы 0, 4, 8, 12, ...)
         if (index % 4 === 0) {
-          return formatDateToDDMMYYYY(date);
+          return date; // Возвращаем дату как есть
         }
         return ""; // Пустая строка для остальных дат
       } else if (dates.length > 50) {
         // Если дат больше 50 и ≤ 90, показываем каждую 2-ю дату (индексы 0, 2, 4, 6, ...)
         if (index % 2 === 0) {
-          return formatDateToDDMMYYYY(date);
+          return date; // Возвращаем дату как есть
         }
         return ""; // Пустая строка для остальных дат
       } else {
         // Если дат 50 или меньше, показываем все даты (каждый день)
-        return formatDateToDDMMYYYY(date);
+        return date; // Возвращаем дату как есть
       }
     });
 
@@ -405,7 +405,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
         const value = series[seriesIndex][dataPointIndex];
         // Получаем дату из массива dates по индексу точки
         const date = dates[dataPointIndex];
-        const formattedDate = formatDateToDDMMYYYY(date);
+        const formattedDate = date || ""; // Используем дату как есть без форматирования
         const unit = chartUnitsMapping[activeChart];
 
         // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
@@ -485,8 +485,8 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
             return label;
           }
 
-          // Fallback если не нашли индекс - форматируем value
-          return formatDateToDDMMYYYY(value);
+          // Fallback если не нашли индекс - возвращаем value как есть
+          return value || "";
         },
       },
       axisTicks: {
@@ -567,7 +567,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
 
                   return label;
                 }
-                return formatDateToDDMMYYYY(value);
+                return value || "";
               },
             },
           },

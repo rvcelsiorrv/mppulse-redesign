@@ -19,7 +19,7 @@ const getCookie = (name) => {
   return null;
 };
 
-// Функции для определения браузера на macOS
+// Функции для определения браузера
 const detectBrowser = () => {
   const ua = navigator.userAgent;
 
@@ -44,6 +44,11 @@ const detectBrowser = () => {
   return "unknown";
 };
 
+// Функция для определения Android
+const isAndroid = () => {
+  return /Android/.test(navigator.userAgent);
+};
+
 // Функция для определения macOS
 const isMacOS = () => {
   return (
@@ -65,13 +70,18 @@ const PWAInstallPrompt = () => {
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     setIsIOS(iOS);
 
+    // Проверяем Android
+    const android = isAndroid();
+
     // Проверяем macOS
     const mac = isMacOS();
     setIsMac(mac);
 
+    // Определяем браузер
+    const detectedBrowser = detectBrowser();
+
     // Определяем браузер на macOS
     if (mac && !iOS) {
-      const detectedBrowser = detectBrowser();
       setBrowser(detectedBrowser);
     }
 
@@ -86,6 +96,12 @@ const PWAInstallPrompt = () => {
     // Проверяем, не запущено ли приложение в Telegram
     if (window.Telegram?.WebApp?.platform !== "unknown") {
       return; // Не показываем в Telegram
+    }
+
+    // На Android показываем промпт только для Chrome
+    // Для других браузеров на Android не показываем промпт
+    if (android && !iOS && detectedBrowser !== "chrome") {
+      return;
     }
 
     // Проверяем, запущено ли приложение в standalone режиме
@@ -149,8 +165,11 @@ const PWAInstallPrompt = () => {
       return;
     }
 
-    // Для Android - слушаем событие beforeinstallprompt
+    // Для Android Chrome - слушаем событие beforeinstallprompt
+    // Для других браузеров на Android промпт не показываем (уже проверено выше)
     const handleBeforeInstallPrompt = (e) => {
+      // Это событие будет вызвано только для Chrome на Android
+      // (так как слушатель добавляется только для этого случая)
       e.preventDefault();
       setDeferredPrompt(e);
       setShowInstallPrompt(true);
@@ -161,7 +180,11 @@ const PWAInstallPrompt = () => {
       setShowInstallPrompt(true);
     }
 
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    // Слушаем событие beforeinstallprompt только для Chrome на Android
+    // Для iOS и macOS это событие не срабатывает, там показываются инструкции
+    if (android && !iOS && detectedBrowser === "chrome") {
+      window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    }
 
     // Слушаем событие установки (работает на Android)
     window.addEventListener("appinstalled", () => {

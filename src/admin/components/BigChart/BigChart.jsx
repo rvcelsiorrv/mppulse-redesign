@@ -71,10 +71,18 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
 
   // Функция для форматирования даты в формат dd.mm.yyyy
   const formatDateToDDMMYYYY = (dateString) => {
-    if (!dateString) return dateString;
+    // Проверяем, что dateString является строкой
+    if (!dateString || typeof dateString !== "string") {
+      return "";
+    }
 
     // Парсим дату в формате YYYY-MM-DD
-    const [year, month, day] = dateString.split("-");
+    const parts = dateString.split("-");
+    if (parts.length !== 3) {
+      return "";
+    }
+
+    const [year, month, day] = parts;
 
     // Форматируем в dd.mm.yyyy
     return `${day}.${month}.${year}`;
@@ -260,8 +268,12 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
       );
 
       // Извлекаем даты и значения для текущего типа графика
-      const dates = sortedData.map((item) => item.date);
-      const values = sortedData.map(
+      // Фильтруем данные, чтобы убедиться, что все даты являются строками
+      const validData = sortedData.filter(
+        (item) => item.date && typeof item.date === "string"
+      );
+      const dates = validData.map((item) => String(item.date));
+      const values = validData.map(
         (item) => item[chartTypeMapping[activeChart]]
       );
 
@@ -452,6 +464,11 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
           fontSize: "12px",
         },
         formatter: function (value, timestamp, opts) {
+          // Проверяем, что value является строкой
+          if (!value || typeof value !== "string") {
+            return "";
+          }
+
           // Находим индекс даты в массиве dates по значению value
           const index = dates.findIndex((date) => date === value);
 
@@ -468,10 +485,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
             return label;
           }
 
-          // Fallback если не нашли индекс
-          console.warn(
-            `⚠️ Formatter: не найден индекс для value="${value}", используем fallback`
-          );
+          // Fallback если не нашли индекс - форматируем value
           return formatDateToDDMMYYYY(value);
         },
       },
@@ -533,6 +547,11 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
                 fontSize: "8px",
               },
               formatter: function (value, timestamp, opts) {
+                // Проверяем, что value является строкой
+                if (!value || typeof value !== "string") {
+                  return "";
+                }
+
                 // Находим индекс даты в массиве dates по значению value
                 const index = dates.findIndex((date) => date === value);
 

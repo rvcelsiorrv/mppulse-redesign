@@ -900,10 +900,61 @@ const MultiSelectArticle = ({
           // Безопасно извлекаем vendor_code из label
           let vendorCode = String(value || ""); // fallback к value если label не строка
 
-          if (typeof label === "string" && label.includes(" (WB:")) {
-            vendorCode = label.split(" (WB:")[0];
-          } else if (typeof label === "string" && label.trim()) {
-            vendorCode = label;
+          // Всегда ищем оригинальную опцию с строковым label
+          // Это важно, когда showPhotos=true, т.к. label может быть JSX элементом
+          let originalLabel = null;
+
+          // Сначала ищем в selectedOptions (они содержат оригинальные строковые label)
+          const selectedOption = selectedOptions.find((opt) => {
+            return (
+              opt.value === value ||
+              String(opt.value) === String(value) ||
+              (typeof opt.value === "number" &&
+                typeof value === "string" &&
+                opt.value === Number(value)) ||
+              (typeof opt.value === "string" &&
+                typeof value === "number" &&
+                Number(opt.value) === value)
+            );
+          });
+
+          if (
+            selectedOption &&
+            selectedOption.label &&
+            typeof selectedOption.label === "string"
+          ) {
+            originalLabel = selectedOption.label;
+          } else {
+            // Или в productOptionsMapRef/groupOptionsMapRef
+            const mapOption =
+              productOptionsMapRef.current.get(value) ||
+              groupOptionsMapRef.current.get(value) ||
+              (typeof value === "string"
+                ? productOptionsMapRef.current.get(Number(value))
+                : null) ||
+              (typeof value === "number"
+                ? productOptionsMapRef.current.get(String(value))
+                : null);
+
+            if (
+              mapOption &&
+              mapOption.label &&
+              typeof mapOption.label === "string"
+            ) {
+              originalLabel = mapOption.label;
+            } else if (typeof label === "string") {
+              // Если label - строка, используем её (для обратной совместимости)
+              originalLabel = label;
+            }
+          }
+
+          // Извлекаем vendor_code из оригинального label
+          if (originalLabel) {
+            if (originalLabel.includes(" (WB:")) {
+              vendorCode = originalLabel.split(" (WB:")[0];
+            } else if (originalLabel.trim()) {
+              vendorCode = originalLabel;
+            }
           }
 
           return (

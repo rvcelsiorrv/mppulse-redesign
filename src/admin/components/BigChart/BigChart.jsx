@@ -698,17 +698,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
             series={series}
             type="line"
             height={chartHeight}
-            className="px-5 overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:h-1
-                      [&::-webkit-scrollbar-track]:bg-[#E3E8F5]
-                      [&::-webkit-scrollbar-track]:mx-5        
-                      [&::-webkit-scrollbar-track]:rounded
-                      [&::-webkit-scrollbar-thumb]:bg-[#3F6BE8]
-                      [&::-webkit-scrollbar-thumb]:rounded
-                      [&::-webkit-scrollbar-thumb]:h-1
-                      scrollbar-thin 
-                      scrollbar-track-[#E3E8F5] 
-                      scrollbar-thumb-[#3F6BE8] 
-                      scrollbar-thumb-rounded"
+            className="px-5 overflow-hidden"
           />
         )}
       </div>

@@ -608,10 +608,7 @@ const AdvertisingTable = ({
           }`}
         >
           <div className="flex items-center gap-2">
-            <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px]">
-              Статистика по кластерам
-            </div>
-            {/* <button
+            <button
               onClick={() => setIsCollapsed(!isCollapsed)}
               className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
               title={isCollapsed ? "Развернуть таблицу" : "Свернуть таблицу"}
@@ -634,7 +631,10 @@ const AdvertisingTable = ({
                   strokeLinejoin="round"
                 />
               </svg>
-            </button> */}
+            </button>
+            <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px]">
+              Статистика по кластерам
+            </div>
             {!isCollapsed && (
               <div className="cursor-pointer" onClick={handleDownloadExcel}>
                 <svg
@@ -693,7 +693,7 @@ const AdvertisingTable = ({
             className=""
             dynamicHeight={true}
             maxHeight="550px"
-            clientSideSort={false}
+            clientSideSort={true}
             loading={loading}
           />
         )}

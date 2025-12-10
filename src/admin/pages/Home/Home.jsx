@@ -60,14 +60,14 @@ const Home = () => {
                 selectedArticle={selectedArticles}
                 startDate={dateRange[0]?.format("YYYY-MM-DD")}
                 endDate={dateRange[1]?.format("YYYY-MM-DD")}
-                // collapsed={
-                //   isVerticalLayout ? isBigChartCollapsed : isChartsCollapsed
-                // }
-                // onToggleCollapse={() =>
-                //   isVerticalLayout
-                //     ? setIsBigChartCollapsed(!isBigChartCollapsed)
-                //     : setIsChartsCollapsed(!isChartsCollapsed)
-                // }
+                collapsed={
+                  isVerticalLayout ? isBigChartCollapsed : isChartsCollapsed
+                }
+                onToggleCollapse={() =>
+                  isVerticalLayout
+                    ? setIsBigChartCollapsed(!isBigChartCollapsed)
+                    : setIsChartsCollapsed(!isChartsCollapsed)
+                }
               />
             </div>
             {/* gap-6 max-[768px]:gap-[42px] min-[360px]:flex min-[360px]:flex-col min-[768px]:flex-row min-[1600px]:hidden */}
@@ -80,16 +80,16 @@ const Home = () => {
                 startDate={dateRange[0]?.format("YYYY-MM-DD")}
                 endDate={dateRange[1]?.format("YYYY-MM-DD")}
                 link={"top-products"}
-                // collapsed={
-                //   isVerticalLayout
-                //     ? isActivityChartCollapsed
-                //     : isChartsCollapsed
-                // }
-                // onToggleCollapse={() =>
-                //   isVerticalLayout
-                //     ? setIsActivityChartCollapsed(!isActivityChartCollapsed)
-                //     : setIsChartsCollapsed(!isChartsCollapsed)
-                // }
+                collapsed={
+                  isVerticalLayout
+                    ? isActivityChartCollapsed
+                    : isChartsCollapsed
+                }
+                onToggleCollapse={() =>
+                  isVerticalLayout
+                    ? setIsActivityChartCollapsed(!isActivityChartCollapsed)
+                    : setIsChartsCollapsed(!isChartsCollapsed)
+                }
               />
               {/* min-[360px]:w-[350px] min-[768px]:w-[324px] min-[1600px]:w-[324px] */}
               {/* <div className="h-auto min-[1600px]:w-[324px]">
@@ -114,8 +114,8 @@ const Home = () => {
               startDate={dateRange[0]?.format("YYYY-MM-DD")}
               endDate={dateRange[1]?.format("YYYY-MM-DD")}
               link={"top-products"}
-              // collapsed={isChartsCollapsed}
-              // onToggleCollapse={() => setIsChartsCollapsed(!isChartsCollapsed)}
+              collapsed={isChartsCollapsed}
+              onToggleCollapse={() => setIsChartsCollapsed(!isChartsCollapsed)}
             />
           </div>
         </div>

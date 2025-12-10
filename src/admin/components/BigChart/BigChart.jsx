@@ -619,9 +619,6 @@ const BigChart = ({
         }`}
       >
         <div className="flex items-center gap-2">
-          <span className="text-[14px] font-bold">
-            {chartTitleMapping[activeChart]}
-          </span>
           {onToggleCollapse && (
             <button
               onClick={onToggleCollapse}
@@ -648,6 +645,9 @@ const BigChart = ({
               </svg>
             </button>
           )}
+          <span className="text-[14px] font-bold">
+            {chartTitleMapping[activeChart]}
+          </span>
         </div>
         {!collapsed && !location.pathname.includes("/advertising") && (
           <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">

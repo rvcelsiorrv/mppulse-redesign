@@ -169,14 +169,14 @@ export const AdvertisingPage = () => {
               }
               startDate={dateRange[0]?.format("YYYY-MM-DD")}
               endDate={dateRange[1]?.format("YYYY-MM-DD")}
-              // collapsed={
-              //   isVerticalLayout ? isBigChartCollapsed : isChartsCollapsed
-              // }
-              // onToggleCollapse={() =>
-              //   isVerticalLayout
-              //     ? setIsBigChartCollapsed(!isBigChartCollapsed)
-              //     : setIsChartsCollapsed(!isChartsCollapsed)
-              // }
+              collapsed={
+                isVerticalLayout ? isBigChartCollapsed : isChartsCollapsed
+              }
+              onToggleCollapse={() =>
+                isVerticalLayout
+                  ? setIsBigChartCollapsed(!isBigChartCollapsed)
+                  : setIsChartsCollapsed(!isChartsCollapsed)
+              }
             />
           </div>
           <div
@@ -187,14 +187,14 @@ export const AdvertisingPage = () => {
             <ActivityChart
               chartTitle="Топ 5 товаров по трафику"
               link={"top-by-traffic"}
-              // collapsed={
-              //   isVerticalLayout ? isActivityChartCollapsed : isChartsCollapsed
-              // }
-              // onToggleCollapse={() =>
-              //   isVerticalLayout
-              //     ? setIsActivityChartCollapsed(!isActivityChartCollapsed)
-              //     : setIsChartsCollapsed(!isChartsCollapsed)
-              // }
+              collapsed={
+                isVerticalLayout ? isActivityChartCollapsed : isChartsCollapsed
+              }
+              onToggleCollapse={() =>
+                isVerticalLayout
+                  ? setIsActivityChartCollapsed(!isActivityChartCollapsed)
+                  : setIsChartsCollapsed(!isChartsCollapsed)
+              }
             />
             {/* <div className="h-auto min-[1600px]:w-[324px]">
               <LineChart
@@ -209,8 +209,8 @@ export const AdvertisingPage = () => {
           <ActivityChart
             chartTitle="Топ 5 товаров по трафику"
             link={"top-by-traffic"}
-            // collapsed={isChartsCollapsed}
-            // onToggleCollapse={() => setIsChartsCollapsed(!isChartsCollapsed)}
+            collapsed={isChartsCollapsed}
+            onToggleCollapse={() => setIsChartsCollapsed(!isChartsCollapsed)}
           />
         </div>
       </div>

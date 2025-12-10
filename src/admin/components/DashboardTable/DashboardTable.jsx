@@ -682,10 +682,7 @@ export const DashboardTable = ({
         }`}
       >
         <div className="flex items-center gap-2">
-          <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px]">
-            ABC-анализ за 30 дней
-          </div>
-          {/* <button
+          <button
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
             title={isCollapsed ? "Развернуть таблицу" : "Свернуть таблицу"}
@@ -708,7 +705,10 @@ export const DashboardTable = ({
                 strokeLinejoin="round"
               />
             </svg>
-          </button> */}
+          </button>
+          <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px]">
+            ABC-анализ за 30 дней
+          </div>
           {!isCollapsed && (
             <div className="cursor-pointer" onClick={handleDownloadExcel}>
               <svg
@@ -748,7 +748,9 @@ export const DashboardTable = ({
               isActive={false}
             />
             {/* <Button
-              name={isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"}
+              name={
+                isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"
+              }
               className="w-[160px] max-[445px]:w-full"
               height="36px"
               fontSize="12px"
@@ -787,14 +789,14 @@ export const DashboardTable = ({
           pagination={paginationConfig}
           sortState={{ key: sortColumn, direction: sortDirection }}
           columnSettings={mergedColumnSettings}
-          clientSideSort={false}
+          // clientSideSort={true}
           loading={loading}
         />
       )}
 
       {/* Модальное окно настроек */}
       <ColumnSettings
-        // dndState
+        dndState
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         columns={columns}

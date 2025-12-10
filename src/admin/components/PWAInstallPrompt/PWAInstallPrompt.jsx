@@ -80,8 +80,8 @@ const PWAInstallPrompt = () => {
     // Определяем браузер
     const detectedBrowser = detectBrowser();
 
-    // Определяем браузер на macOS
-    if (mac && !iOS) {
+    // Определяем браузер на iOS и macOS (для инструкций)
+    if (iOS || (mac && !iOS)) {
       setBrowser(detectedBrowser);
     }
 
@@ -268,6 +268,37 @@ const PWAInstallPrompt = () => {
     }
   };
 
+  // Функция для получения инструкций по установке для iOS (iPhone)
+  const getIOSInstructions = () => {
+    switch (browser) {
+      case "chrome":
+        return [
+          "1. Нажмите на кнопку Share (квадрат со стрелкой) справа от адресной строки.",
+          "2. В появившемся меню выберите «Add to Home Screen» / «Добавить на экран Домой».",
+          "3. Подтвердите добавление.",
+        ];
+      case "edge":
+        return [
+          "1. Нажмите кнопку Share (квадрат со стрелкой) справа от адресной строки.",
+          "2. Выберите «Add to Home Screen» / «Добавить на экран Домой».",
+          "3. Подтвердите добавление.",
+        ];
+      case "yandex":
+        return [
+          "1. Нажмите на кнопку Share (квадрат со стрелкой) справа от адресной строки.",
+          "2. Выберите «Добавить на экран Домой».",
+          "3. Подтвердите добавление.",
+        ];
+      case "safari":
+      default:
+        return [
+          "1. Нажмите кнопку «Поделиться» внизу экрана.",
+          "2. Выберите «Добавить на главный экран».",
+          "3. Подтвердите добавление.",
+        ];
+    }
+  };
+
   if (!showInstallPrompt) return null;
 
   return (
@@ -282,7 +313,16 @@ const PWAInstallPrompt = () => {
                   Установить приложение
                 </h3>
                 {isIOS ? (
-                  <p className="text-xs text-gray-600">Для установки на iOS:</p>
+                  <p className="text-xs text-gray-600">
+                    {browser === "chrome" && "Для установки в Chrome (iOS):"}
+                    {browser === "edge" && "Для установки в Edge (iOS):"}
+                    {browser === "yandex" &&
+                      "Для установки в Яндекс Браузере (iOS):"}
+                    {(!browser ||
+                      browser === "safari" ||
+                      browser === "unknown") &&
+                      "Для установки в Safari (iOS):"}
+                  </p>
                 ) : isMac ? (
                   <p className="text-xs text-gray-600">
                     {browser === "safari" && "Для установки в Safari (macOS):"}
@@ -304,9 +344,9 @@ const PWAInstallPrompt = () => {
             {isIOS && (
               <div className="space-y-2 mb-3">
                 <div className="text-left space-y-1 text-xs text-gray-500">
-                  <p>1. Нажмите "Поделиться" внизу экрана</p>
-                  <p>2. Выберите "Добавить на главный экран"</p>
-                  <p>3. Нажмите "Добавить"</p>
+                  {getIOSInstructions().map((instruction, index) => (
+                    <p key={index}>{instruction}</p>
+                  ))}
                 </div>
               </div>
             )}

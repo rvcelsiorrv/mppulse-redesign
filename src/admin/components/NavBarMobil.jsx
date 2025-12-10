@@ -526,6 +526,7 @@ const NavBarMobil = () => {
             >
               <div className="w-full">
                 <MultiSelectArticle
+                  showPhotos={true}
                   value={selectedArticles}
                   width={"100%"}
                   onChange={(values) => setSelectedArticles(values)}

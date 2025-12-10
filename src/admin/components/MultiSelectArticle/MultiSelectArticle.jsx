@@ -746,8 +746,9 @@ const MultiSelectArticle = ({
           src={option.photo}
           alt={displayText}
           style={{
-            width: "40px",
-            height: "40px",
+            width: "46px",
+            height: "60px",
+            aspectRatio: "9 / 16",
             objectFit: "cover",
             borderRadius: "4px",
             flexShrink: 0,

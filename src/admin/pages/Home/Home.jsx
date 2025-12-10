@@ -15,6 +15,13 @@ const Home = () => {
   const [articles, setArticles] = useState([]);
   const { selectedArticles, setSelectedArticles } = useArticles();
   const { dateRange } = useDateRange();
+  const [isChartsCollapsed, setIsChartsCollapsed] = useState(false);
+  const [isBigChartCollapsed, setIsBigChartCollapsed] = useState(false);
+  const [isActivityChartCollapsed, setIsActivityChartCollapsed] =
+    useState(false);
+
+  // Определяем, когда графики отображаются в столбик (на экранах меньше 1400px)
+  const isVerticalLayout = width < 1400;
 
   return (
     <main className="w-full h-full flex justify-center items-center bg-[#E9EEF5] overflow-x-hidden">
@@ -45,14 +52,22 @@ const Home = () => {
           startDate={dateRange[0]?.format("YYYY-MM-DD")}
           endDate={dateRange[1]?.format("YYYY-MM-DD")}
         />
-        <div className="w-full max-w-[1369px] flex justify-center gap-6 max-[1400px]:w-[100%] max-sm:w-full">
+        <div className="w-full max-w-[1369px] flex justify-center gap-6 max-[1400px]:w-full max-sm:w-full">
           <div className="w-full flex flex-col gap-6 min-w-0">
             {/* min-[360px]:w-[350px] min-[768px]:w-[672px] min-[1600px]:w-[1020px] */}
-            <div className="min-[1600px]:w-[1020px] max-[1680px]:w-full  max-sm:w-[100%] min-w-0">
+            <div className="min-[1600px]:w-[1020px] max-[1680px]:w-full max-sm:w-full min-w-0">
               <BigChart
                 selectedArticle={selectedArticles}
                 startDate={dateRange[0]?.format("YYYY-MM-DD")}
                 endDate={dateRange[1]?.format("YYYY-MM-DD")}
+                // collapsed={
+                //   isVerticalLayout ? isBigChartCollapsed : isChartsCollapsed
+                // }
+                // onToggleCollapse={() =>
+                //   isVerticalLayout
+                //     ? setIsBigChartCollapsed(!isBigChartCollapsed)
+                //     : setIsChartsCollapsed(!isChartsCollapsed)
+                // }
               />
             </div>
             {/* gap-6 max-[768px]:gap-[42px] min-[360px]:flex min-[360px]:flex-col min-[768px]:flex-row min-[1600px]:hidden */}
@@ -65,6 +80,16 @@ const Home = () => {
                 startDate={dateRange[0]?.format("YYYY-MM-DD")}
                 endDate={dateRange[1]?.format("YYYY-MM-DD")}
                 link={"top-products"}
+                // collapsed={
+                //   isVerticalLayout
+                //     ? isActivityChartCollapsed
+                //     : isChartsCollapsed
+                // }
+                // onToggleCollapse={() =>
+                //   isVerticalLayout
+                //     ? setIsActivityChartCollapsed(!isActivityChartCollapsed)
+                //     : setIsChartsCollapsed(!isChartsCollapsed)
+                // }
               />
               {/* min-[360px]:w-[350px] min-[768px]:w-[324px] min-[1600px]:w-[324px] */}
               {/* <div className="h-auto min-[1600px]:w-[324px]">
@@ -89,6 +114,8 @@ const Home = () => {
               startDate={dateRange[0]?.format("YYYY-MM-DD")}
               endDate={dateRange[1]?.format("YYYY-MM-DD")}
               link={"top-products"}
+              // collapsed={isChartsCollapsed}
+              // onToggleCollapse={() => setIsChartsCollapsed(!isChartsCollapsed)}
             />
           </div>
         </div>

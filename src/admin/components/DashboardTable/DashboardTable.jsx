@@ -59,6 +59,7 @@ export const DashboardTable = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [columnSettings, setColumnSettings] = useState({});
   const [serverAbcSettings, setServerAbcSettings] = useState(null);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [userId, setUserId] = useState(() => {
     try {
       const storedUserInfo = localStorage.getItem("userInfo");
@@ -675,87 +676,121 @@ export const DashboardTable = ({
 
   return (
     <CardBody>
-      <div className="flex gap-2 max-[445px]:items-start items-center max-[445px]:flex-col justify-between mb-[15px]">
+      <div
+        className={`flex gap-2 max-[445px]:items-start items-center max-[445px]:flex-col justify-between ${
+          isCollapsed ? "mb-0" : "mb-[15px]"
+        }`}
+      >
         <div className="flex items-center gap-2">
           <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px]">
             ABC-анализ за 30 дней
           </div>
-          <div className="cursor-pointer" onClick={handleDownloadExcel}>
+          {/* <button
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
+            title={isCollapsed ? "Развернуть таблицу" : "Свернуть таблицу"}
+          >
             <svg
-              width="20px"
-              height="20px"
-              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
+              className={`transition-transform ${
+                isCollapsed ? "rotate-180" : ""
+              }`}
             >
               <path
-                d="M13.5 3H12H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H12M13.5 3L19 8.625M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19M19 8.625V11.8125"
-                stroke="#3F6BE8"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M17.5 15V21M17.5 21L15 18.5M17.5 21L20 18.5"
-                stroke="#3F6BE8"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                d="M4 6L8 10L12 6"
+                stroke="#6C7A99"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
             </svg>
+          </button> */}
+          {!isCollapsed && (
+            <div className="cursor-pointer" onClick={handleDownloadExcel}>
+              <svg
+                width="20px"
+                height="20px"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M13.5 3H12H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H12M13.5 3L19 8.625M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19M19 8.625V11.8125"
+                  stroke="#3F6BE8"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M17.5 15V21M17.5 21L15 18.5M17.5 21L20 18.5"
+                  stroke="#3F6BE8"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+          )}
+        </div>
+        {!isCollapsed && (
+          <div className="flex gap-2 max-[445px]:w-full">
+            <Button
+              name="Настройка таблицы"
+              onClick={() => setIsSettingsOpen(true)}
+              className="max-[445px]:w-full w-[160px]"
+              height="36px"
+              fontSize="12px"
+              isHover={true}
+              isActive={false}
+            />
+            {/* <Button
+              name={isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"}
+              className="w-[160px] max-[445px]:w-full"
+              height="36px"
+              fontSize="12px"
+              isHover={true}
+              isActive={isPinningEnabled}
+              onClick={handlePinningToggle}
+            /> */}
           </div>
-        </div>
-        <div className="flex gap-2 max-[445px]:w-full">
-          <Button
-            name="Настройка таблицы"
-            onClick={() => setIsSettingsOpen(true)}
-            className="max-[445px]:w-full w-[160px]"
-            height="36px"
-            fontSize="12px"
-            isHover={true}
-            isActive={false}
-          />
-          {/* <Button
-            name={isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"}
-            className="w-[160px] max-[445px]:w-full"
-            height="36px"
-            fontSize="12px"
-            isHover={true}
-            isActive={isPinningEnabled}
-            onClick={handlePinningToggle}
-          /> */}
-        </div>
+        )}
       </div>
-      <DataTable
-        data={tableData}
-        columns={
-          columnsOrder && columnsOrder.length > 0
-            ? [
-                ...columnsOrder
-                  .map((key) => columns.find((column) => column.key === key))
-                  .filter(Boolean),
-                ...columns.filter(
-                  (column) => !columnsOrder.includes(column.key)
-                ),
-              ]
-            : columns
-        }
-        header={<div>ABC-анализ</div>}
-        footer={<div>Всего записей: {totalItems}</div>}
-        onSort={handleSort}
-        onCellClick={handleCellClick}
-        // selectable={true}
-        onSelectionChange={handleSelectionChange}
-        className=""
-        height="536.11px"
-        enableVerticalScroll={true}
-        isDashboardTable={true}
-        pagination={paginationConfig}
-        sortState={{ key: sortColumn, direction: sortDirection }}
-        columnSettings={mergedColumnSettings}
-        clientSideSort={true}
-        loading={loading}
-      />
+      {!isCollapsed && (
+        <DataTable
+          data={tableData}
+          columns={
+            columnsOrder && columnsOrder.length > 0
+              ? [
+                  ...columnsOrder
+                    .map((key) => columns.find((column) => column.key === key))
+                    .filter(Boolean),
+                  ...columns.filter(
+                    (column) => !columnsOrder.includes(column.key)
+                  ),
+                ]
+              : columns
+          }
+          header={<div>ABC-анализ</div>}
+          footer={<div>Всего записей: {totalItems}</div>}
+          onSort={handleSort}
+          onCellClick={handleCellClick}
+          // selectable={true}
+          onSelectionChange={handleSelectionChange}
+          className=""
+          height="536.11px"
+          enableVerticalScroll={true}
+          isDashboardTable={true}
+          pagination={paginationConfig}
+          sortState={{ key: sortColumn, direction: sortDirection }}
+          columnSettings={mergedColumnSettings}
+          clientSideSort={true}
+          loading={loading}
+        />
+      )}
 
       {/* Модальное окно настроек */}
       <ColumnSettings

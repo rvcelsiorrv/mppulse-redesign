@@ -12,6 +12,8 @@ const ActivityChart = ({
   endDate,
   chartTitle,
   link,
+  collapsed = false,
+  onToggleCollapse,
 }) => {
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [cardData, setCardData] = useState([]);
@@ -299,8 +301,11 @@ const ActivityChart = ({
   if (productsData.length === 0) {
     return (
       <div
-        className="flex items-center flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] 
-        xl:pt-[20px] md:pt-[15px] pt-[13px] min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px] min-w-[324px]"
+        className={`flex items-center flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] ${
+          collapsed
+            ? "xl:py-[20px] md:py-[15px] py-[13px]"
+            : "xl:pt-[20px] md:pt-[15px] pt-[13px] min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"
+        }`}
       >
         <h2 className="text-[#1F2A44] text-[14px] leading-[20px] font-[700] text-center tracking-[0.1px]">
           {chartTitle}
@@ -308,110 +313,156 @@ const ActivityChart = ({
         <span className="font-[400] text-[14px] text-[#6C7A99] text-center">
           за 30 дн.
         </span>
-        <div className="flex-1 flex items-center justify-center">
-          <p className="text-[#6C7A99] text-[14px] font-[400] text-center">
-            Нет данных для отображения
-          </p>
-        </div>
+        {!collapsed && (
+          <div className="flex-1 flex items-center justify-center">
+            <p className="text-[#6C7A99] text-[14px] font-[400] text-center">
+              Нет данных для отображения
+            </p>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div
-      className="flex items-center flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] 
-      xl:pt-[20px] md:pt-[15px] pt-[13px] min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px] min-w-[324px]"
+      className={`flex items-center flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] relative ${
+        collapsed
+          ? "xl:py-[20px] md:py-[15px] py-[13px]"
+          : "xl:pt-[20px] md:pt-[15px] pt-[13px] min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"
+      }`}
     >
-      <h2 className="text-[#1F2A44] text-[14px] leading-[20px] font-[700] text-center tracking-[0.1px]">
-        {chartTitle}
-      </h2>
-      <span className="font-[400] text-[14px] text-[#6C7A99] text-center">
-        за 30 дн.
-      </span>
-
-      {/* Легенда с цветами и названиями */}
-      <div className="mt-[13px] grid grid-cols-2 gap-x-0 gap-y-1 ms-1">
-        {productsData.map((product, index) => (
-          <div
-            key={product.nm_id || index}
-            className={`flex items-center gap-2 ms-2 ${
-              productsData.length === 2
-                ? "col-span-1" // При 2 элементах - каждый занимает 1 колонку
-                : index === productsData.length - 1
-                ? "col-span-2 justify-center"
-                : ""
-            }`}
+      <div className="flex items-center justify-center gap-2">
+        <h2 className="text-[#1F2A44] text-[14px] leading-[20px] font-[700] text-center tracking-[0.1px]">
+          {chartTitle}
+        </h2>
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
+            title={collapsed ? "Развернуть графики" : "Свернуть графики"}
           >
-            <div
-              className="w-10 h-2.5 flex-shrink-0"
-              style={{ backgroundColor: colors[index] }}
-            ></div>
-            <Tooltip
-              arrow={false}
-              color="white"
-              overlayInnerStyle={{
-                borderRadius: "2px",
-                backgroundColor: "white",
-                border: "1px solid #E3E8F5",
-                padding: "10px 8px",
-                boxShadow: "0px 4px 14px 0px rgba(63, 107, 232, 0.15)",
-              }}
-              title={
-                <div className="text-[12px] text-[#6C7A99] leading-[14px] tracking-[0%] text-center">
-                  {product.name}
-                </div>
-              }
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className={`transition-transform ${
+                collapsed ? "rotate-180" : ""
+              }`}
             >
-              <span className="text-[#1F2A44] text-[11.81px] leading-[17.4px] font-[400] truncate max-w-[90px]">
-                {product.name}
-              </span>
-            </Tooltip>
-          </div>
-        ))}
+              <path
+                d="M4 6L8 10L12 6"
+                stroke="#6C7A99"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
       </div>
+      {!collapsed && (
+        <span className="font-[400] text-[14px] text-[#6C7A99] text-center">
+          за 30 дн.
+        </span>
+      )}
 
-      <div className="relative w-full h-[250px] items-center justify-center mt-[26px]">
-        <Chart options={options} series={series} type="donut" height="100%" />
-      </div>
-
-      {/* Детальная легенда с значениями */}
-      <div className="mt-[22px] flex flex-col items-center">
-        {productsData.map((product, index) => (
-          <div
-            key={product.nm_id || index}
-            className="flex items-center justify-between rounded-lg hover:bg-white/5 transition-colors"
-          >
-            <div className="flex items-center gap-1 text-[#6C7A99] text-[12px] font-[700] leading-[17.4px]">
-              <Tooltip
-                arrow={false}
-                color="white"
-                overlayInnerStyle={{
-                  borderRadius: "2px",
-                  backgroundColor: "white",
-                  border: "1px solid #E3E8F5",
-                  padding: "10px 8px",
-                  boxShadow: "0px 4px 14px 0px rgba(63, 107, 232, 0.15)",
-                }}
-                title={
-                  <div className="text-[12px] text-[#6C7A99] leading-[14px] tracking-[0%] text-center">
-                    {product.name}
-                  </div>
-                }
+      {!collapsed && (
+        <>
+          {/* Легенда с цветами и названиями */}
+          <div className="mt-[13px] grid grid-cols-2 gap-x-0 gap-y-1 ms-1">
+            {productsData.map((product, index) => (
+              <div
+                key={product.nm_id || index}
+                className={`flex items-center gap-2 ms-2 ${
+                  productsData.length === 2
+                    ? "col-span-1" // При 2 элементах - каждый занимает 1 колонку
+                    : index === productsData.length - 1
+                    ? "col-span-2 justify-center"
+                    : ""
+                }`}
               >
-                <span className="truncate max-w-[150px]">{product.name}:</span>
-              </Tooltip>
-              <span className="" style={{ color: colors[index] }}>
-                {link === "top-by-traffic"
-                  ? Number(product.value).toLocaleString("ru-RU")
-                  : `${Number(product.value).toLocaleString(undefined, {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })} ₽`}
-              </span>
-            </div>
+                <div
+                  className="w-10 h-2.5 flex-shrink-0"
+                  style={{ backgroundColor: colors[index] }}
+                ></div>
+                <Tooltip
+                  arrow={false}
+                  color="white"
+                  overlayInnerStyle={{
+                    borderRadius: "2px",
+                    backgroundColor: "white",
+                    border: "1px solid #E3E8F5",
+                    padding: "10px 8px",
+                    boxShadow: "0px 4px 14px 0px rgba(63, 107, 232, 0.15)",
+                  }}
+                  title={
+                    <div className="text-[12px] text-[#6C7A99] leading-[14px] tracking-[0%] text-center">
+                      {product.name}
+                    </div>
+                  }
+                >
+                  <span className="text-[#1F2A44] text-[11.81px] leading-[17.4px] font-[400] truncate max-w-[90px]">
+                    {product.name}
+                  </span>
+                </Tooltip>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+
+          <div className="relative w-full h-[250px] items-center justify-center mt-[26px]">
+            <Chart
+              options={options}
+              series={series}
+              type="donut"
+              height="100%"
+            />
+          </div>
+
+          {/* Детальная легенда с значениями */}
+          <div className="mt-[22px] flex flex-col items-center">
+            {productsData.map((product, index) => (
+              <div
+                key={product.nm_id || index}
+                className="flex items-center justify-between rounded-lg hover:bg-white/5 transition-colors"
+              >
+                <div className="flex items-center gap-1 text-[#6C7A99] text-[12px] font-[700] leading-[17.4px]">
+                  <Tooltip
+                    arrow={false}
+                    color="white"
+                    overlayInnerStyle={{
+                      borderRadius: "2px",
+                      backgroundColor: "white",
+                      border: "1px solid #E3E8F5",
+                      padding: "10px 8px",
+                      boxShadow: "0px 4px 14px 0px rgba(63, 107, 232, 0.15)",
+                    }}
+                    title={
+                      <div className="text-[12px] text-[#6C7A99] leading-[14px] tracking-[0%] text-center">
+                        {product.name}
+                      </div>
+                    }
+                  >
+                    <span className="truncate max-w-[150px]">
+                      {product.name}:
+                    </span>
+                  </Tooltip>
+                  <span className="" style={{ color: colors[index] }}>
+                    {link === "top-by-traffic"
+                      ? Number(product.value).toLocaleString("ru-RU")
+                      : `${Number(product.value).toLocaleString(undefined, {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })} ₽`}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 };

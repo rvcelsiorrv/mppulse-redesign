@@ -4,7 +4,13 @@ import Chart from "react-apexcharts";
 import { useViewport } from "../../hooks/use-viewport";
 import axios from "axios";
 
-const BigChart = ({ startDate, endDate, selectedArticle }) => {
+const BigChart = ({
+  startDate,
+  endDate,
+  selectedArticle,
+  collapsed = false,
+  onToggleCollapse,
+}) => {
   const [activeChart, setActiveChart] = useState(
     location.pathname.includes("/advertising") ? "Реклама" : "Прибыль"
   );
@@ -597,16 +603,53 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
   // max-w-[1020px] max-lg:max-w-[672px] max-sm:max-w-[350px] max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]
   return (
     <div
-      className="bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] 
-      min-[1920px]:h-[554px]
-      max-[1920px]:h-[554px]
-      max-lg:max-h-[404px] max-sm:max-h-[418px] min-w-0 overflow-hidden"
+      className={`bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-0 overflow-hidden relative ${
+        collapsed
+          ? "h-auto"
+          : "min-[1920px]:h-[554px] max-[1920px]:h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]"
+      }`}
     >
-      <div className="flex justify-between px-5 pt-5 items-center max-sm:flex-wrap max-sm:gap-y-[14px] max-sm:justify-center max-sm:pt-[12px] w-full max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]">
-        <span className="text-[14px] font-bold">
-          {chartTitleMapping[activeChart]}
-        </span>
-        {!location.pathname.includes("/advertising") && (
+      <div
+        className={`flex justify-between px-5 items-center max-sm:flex-wrap max-sm:gap-y-[14px] max-sm:justify-center w-full ${
+          collapsed ? "py-5 max-sm:py-[12px]" : "pt-5 max-sm:pt-[12px]"
+        } ${
+          collapsed
+            ? ""
+            : "max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-[14px] font-bold">
+            {chartTitleMapping[activeChart]}
+          </span>
+          {onToggleCollapse && (
+            <button
+              onClick={onToggleCollapse}
+              className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
+              title={collapsed ? "Развернуть графики" : "Свернуть графики"}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className={`transition-transform ${
+                  collapsed ? "rotate-180" : ""
+                }`}
+              >
+                <path
+                  d="M4 6L8 10L12 6"
+                  stroke="#6C7A99"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )}
+        </div>
+        {!collapsed && !location.pathname.includes("/advertising") && (
           <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
             <button
               onClick={() => setActiveChart("Прибыль")}
@@ -640,7 +683,7 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
             </button>
           </div>
         )}
-        {location.pathname.includes("/advertising") && (
+        {!collapsed && location.pathname.includes("/advertising") && (
           <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
             <button
               onClick={() => setActiveChart("Реклама")}
@@ -665,43 +708,45 @@ const BigChart = ({ startDate, endDate, selectedArticle }) => {
           </div>
         )}
       </div>
-      <div
-        style={{
-          paddingBottom: dates.length <= 50 ? "20px" : "0",
-          minHeight: screenWidth <= 640 ? "350px" : "auto",
-        }}
-      >
-        {loading ? (
-          <div
-            className="flex items-center justify-center"
-            style={{ height: chartHeight }}
-          >
-            <div className="text-[#6C7A99]">Загрузка данных...</div>
-          </div>
-        ) : error ? (
-          <div
-            className="flex items-center justify-center"
-            style={{ height: chartHeight }}
-          >
-            <div className="text-red-500">{error}</div>
-          </div>
-        ) : noData ? (
-          <div
-            className="flex items-center justify-center"
-            style={{ height: chartHeight }}
-          >
-            <div className="text-[#6C7A99]">Нет данных для отображения</div>
-          </div>
-        ) : (
-          <Chart
-            options={options}
-            series={series}
-            type="line"
-            height={chartHeight}
-            className="px-5 overflow-hidden"
-          />
-        )}
-      </div>
+      {!collapsed && (
+        <div
+          style={{
+            paddingBottom: dates.length <= 50 ? "20px" : "0",
+            minHeight: screenWidth <= 640 ? "350px" : "auto",
+          }}
+        >
+          {loading ? (
+            <div
+              className="flex items-center justify-center"
+              style={{ height: chartHeight }}
+            >
+              <div className="text-[#6C7A99]">Загрузка данных...</div>
+            </div>
+          ) : error ? (
+            <div
+              className="flex items-center justify-center"
+              style={{ height: chartHeight }}
+            >
+              <div className="text-red-500">{error}</div>
+            </div>
+          ) : noData ? (
+            <div
+              className="flex items-center justify-center"
+              style={{ height: chartHeight }}
+            >
+              <div className="text-[#6C7A99]">Нет данных для отображения</div>
+            </div>
+          ) : (
+            <Chart
+              options={options}
+              series={series}
+              type="line"
+              height={chartHeight}
+              className="px-5 overflow-hidden"
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };

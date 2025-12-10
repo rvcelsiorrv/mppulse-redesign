@@ -18,6 +18,7 @@ import BigChart from "../../components/BigChart/BigChart";
 import { useDateRange } from "../../providers/DateRangeContext";
 import { useArticles } from "../../providers/ArticlesContext";
 import { showMessage } from "../../utils/notify.js";
+import { useViewport } from "../../hooks/use-viewport";
 
 export const AdvertisingPage = () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -25,6 +26,15 @@ export const AdvertisingPage = () => {
   const { selectedShop } = useContext(ShopContext);
   const { dateRange } = useDateRange();
   const { selectedArticles } = useArticles();
+  const [_, width] = useViewport();
+
+  const [isChartsCollapsed, setIsChartsCollapsed] = useState(false);
+  const [isBigChartCollapsed, setIsBigChartCollapsed] = useState(false);
+  const [isActivityChartCollapsed, setIsActivityChartCollapsed] =
+    useState(false);
+
+  // Определяем, когда графики отображаются в столбик (на экранах меньше 1400px)
+  const isVerticalLayout = width < 1400;
 
   // Стабилизируем selectedArticles для предотвращения лишних запросов
   const stableSelectedArticles = useMemo(() => {
@@ -148,9 +158,9 @@ export const AdvertisingPage = () => {
           />
         </div>
       </div> */}
-      <div className="w-full max-w-[1369px] flex justify-center gap-6 max-[1400px]:w-[100%] max-sm:w-full">
+      <div className="w-full max-w-[1369px] flex justify-center gap-6 max-[1400px]:w-full max-sm:w-full">
         <div className="w-full flex flex-col gap-6 min-w-0">
-          <div className="min-[1600px]:w-[1020px] max-[1680px]:w-full  max-sm:w-[100%] min-w-0">
+          <div className="min-[1600px]:w-[1020px] max-[1680px]:w-full max-sm:w-full min-w-0">
             <BigChart
               selectedArticle={
                 stableSelectedArticles.length > 0
@@ -159,6 +169,14 @@ export const AdvertisingPage = () => {
               }
               startDate={dateRange[0]?.format("YYYY-MM-DD")}
               endDate={dateRange[1]?.format("YYYY-MM-DD")}
+              // collapsed={
+              //   isVerticalLayout ? isBigChartCollapsed : isChartsCollapsed
+              // }
+              // onToggleCollapse={() =>
+              //   isVerticalLayout
+              //     ? setIsBigChartCollapsed(!isBigChartCollapsed)
+              //     : setIsChartsCollapsed(!isChartsCollapsed)
+              // }
             />
           </div>
           <div
@@ -169,8 +187,14 @@ export const AdvertisingPage = () => {
             <ActivityChart
               chartTitle="Топ 5 товаров по трафику"
               link={"top-by-traffic"}
-              // startDate={dateRange[0]?.format("YYYY-MM-DD")}
-              // endDate={dateRange[1]?.format("YYYY-MM-DD")}
+              // collapsed={
+              //   isVerticalLayout ? isActivityChartCollapsed : isChartsCollapsed
+              // }
+              // onToggleCollapse={() =>
+              //   isVerticalLayout
+              //     ? setIsActivityChartCollapsed(!isActivityChartCollapsed)
+              //     : setIsChartsCollapsed(!isChartsCollapsed)
+              // }
             />
             {/* <div className="h-auto min-[1600px]:w-[324px]">
               <LineChart
@@ -185,8 +209,8 @@ export const AdvertisingPage = () => {
           <ActivityChart
             chartTitle="Топ 5 товаров по трафику"
             link={"top-by-traffic"}
-            // startDate={dateRange[0]?.format("YYYY-MM-DD")}
-            // endDate={dateRange[1]?.format("YYYY-MM-DD")}
+            // collapsed={isChartsCollapsed}
+            // onToggleCollapse={() => setIsChartsCollapsed(!isChartsCollapsed)}
           />
         </div>
       </div>

@@ -7,6 +7,7 @@ import { DashboardTableData } from "../../api/DashboardTableData";
 import { getAbcColumnsSettings } from "../../api/getAbcColumnsSettings";
 import { showMessage } from "../../utils/notify.js";
 import Button from "../Button";
+import ColumnSettings from "../ColumnSettings/ColumnSettings";
 
 const isNegativeValue = (value) => {
   return typeof value === "number" && value < 0;
@@ -55,6 +56,9 @@ export const DashboardTable = ({
   const [columnsOrder, setColumnsOrder] = useState(null);
   const [fallbackColumnsOrder, setFallbackColumnsOrder] = useState(null);
   const [isPinningEnabled, setIsPinningEnabled] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [columnSettings, setColumnSettings] = useState({});
+  const [serverAbcSettings, setServerAbcSettings] = useState(null);
   const [userId, setUserId] = useState(() => {
     try {
       const storedUserInfo = localStorage.getItem("userInfo");
@@ -236,6 +240,46 @@ export const DashboardTable = ({
       isCancelled = true;
     };
   }, [userId, selectedShop]);
+
+  // Загружаем настройки видимости/закрепления столбцов из /v1/users/me
+  useEffect(() => {
+    const fetchAbcSettings = async () => {
+      try {
+        const meResponse = await axios.get(
+          `${import.meta.env.VITE_BASE_URL}/v1/users/me`,
+          {
+            headers: {
+              Authorization: `${localStorage.getItem("authToken")}`,
+            },
+            params: selectedShop ? { shop_id: selectedShop } : {},
+          }
+        );
+
+        const settings = meResponse?.data?.settings_abc || null;
+        setServerAbcSettings(settings);
+
+        if (settings && settings.visibility && settings.locked) {
+          const visibility = settings.visibility;
+          const locked = settings.locked;
+          const mapped = Object.keys(visibility).reduce((acc, key) => {
+            acc[key] = {
+              visible: visibility[key] !== false,
+              pinned: !!locked[key],
+            };
+            return acc;
+          }, {});
+          setColumnSettings(mapped);
+          if (Array.isArray(settings.columns) && settings.columns.length) {
+            setColumnsOrder(settings.columns);
+          }
+        }
+      } catch (e) {
+        // no-op, оставляем локальные настройки
+      }
+    };
+
+    fetchAbcSettings();
+  }, [selectedShop]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -533,25 +577,100 @@ export const DashboardTable = ({
     [currentPage, itemsPerPage, totalItems, totalPages]
   );
 
-  // Настройки закрепления столбцов
-  const columnSettings = useMemo(() => {
-    if (!isPinningEnabled) return {};
-
-    return {
-      photo: {
-        visible: true,
-        pinned: true,
-      },
-      vendor_code: {
-        visible: true,
-        pinned: true,
-      },
-    };
-  }, [isPinningEnabled]);
+  // Настройки закрепления столбцов (объединяем существующую логику с настройками из модального окна)
+  const mergedColumnSettings = useMemo(() => {
+    // Если включено закрепление через кнопку, применяем его
+    if (isPinningEnabled) {
+      return {
+        ...columnSettings,
+        photo: {
+          visible: columnSettings.photo?.visible !== false,
+          pinned: true,
+        },
+        vendor_code: {
+          visible: columnSettings.vendor_code?.visible !== false,
+          pinned: true,
+        },
+      };
+    }
+    // Иначе используем настройки из модального окна
+    return columnSettings;
+  }, [isPinningEnabled, columnSettings]);
 
   // Обработчик переключения закрепления столбцов
   const handlePinningToggle = () => {
     setIsPinningEnabled(!isPinningEnabled);
+  };
+
+  // Обработчик изменения настроек столбцов
+  const handleColumnSettingsChange = async (newSettingsPayload) => {
+    const settings =
+      (newSettingsPayload && newSettingsPayload.settings) ||
+      newSettingsPayload ||
+      {};
+    const nextOrder =
+      (newSettingsPayload &&
+        Array.isArray(newSettingsPayload.order) &&
+        newSettingsPayload.order.filter(Boolean)) ||
+      [];
+
+    setColumnSettings(settings);
+    if (nextOrder.length) {
+      setColumnsOrder(nextOrder);
+    }
+
+    // Используем текущие columns для получения базового порядка
+    const baseOrder =
+      columns.length > 0
+        ? columns.map((column) => column.key).filter(Boolean)
+        : tableData.length > 0
+        ? Object.keys(tableData[0])
+        : [];
+
+    const effectiveOrder =
+      nextOrder.length > 0
+        ? nextOrder
+        : columnsOrder && columnsOrder.length > 0
+        ? columnsOrder
+        : baseOrder;
+
+    const keysForPayload = Array.from(
+      new Set([...effectiveOrder, ...baseOrder])
+    );
+
+    const visibility = keysForPayload.reduce((acc, key) => {
+      acc[key] = settings[key]?.visible !== false;
+      return acc;
+    }, {});
+    const locked = keysForPayload.reduce((acc, key) => {
+      acc[key] = !!settings[key]?.pinned;
+      return acc;
+    }, {});
+
+    try {
+      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+      const uid = userInfo?.id;
+      await axios.post(
+        `${import.meta.env.VITE_BASE_URL}/v1/users/settings/abc`,
+        {
+          columns: keysForPayload,
+          visibility,
+          locked,
+        },
+        {
+          headers: {
+            Authorization: `${localStorage.getItem("authToken")}`,
+            "Content-Type": "application/json",
+          },
+          params: {
+            ...(uid ? { user_id: uid } : {}),
+            ...(selectedShop ? { shop_id: selectedShop } : {}),
+          },
+        }
+      );
+    } catch (e) {
+      console.error("Ошибка при сохранении настроек столбцов:", e);
+    }
   };
 
   return (
@@ -586,20 +705,41 @@ export const DashboardTable = ({
             </svg>
           </div>
         </div>
-        <Button
-          name={isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"}
-          // width="160px"
-          className="w-[160px] max-[445px]:w-full"
-          height="36px"
-          fontSize="12px"
-          isHover={true}
-          isActive={isPinningEnabled}
-          onClick={handlePinningToggle}
-        />
+        <div className="flex gap-2 max-[445px]:w-full">
+          <Button
+            name="Настройка таблицы"
+            onClick={() => setIsSettingsOpen(true)}
+            className="max-[445px]:w-full w-[160px]"
+            height="36px"
+            fontSize="12px"
+            isHover={true}
+            isActive={false}
+          />
+          {/* <Button
+            name={isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"}
+            className="w-[160px] max-[445px]:w-full"
+            height="36px"
+            fontSize="12px"
+            isHover={true}
+            isActive={isPinningEnabled}
+            onClick={handlePinningToggle}
+          /> */}
+        </div>
       </div>
       <DataTable
         data={tableData}
-        columns={columns}
+        columns={
+          columnsOrder && columnsOrder.length > 0
+            ? [
+                ...columnsOrder
+                  .map((key) => columns.find((column) => column.key === key))
+                  .filter(Boolean),
+                ...columns.filter(
+                  (column) => !columnsOrder.includes(column.key)
+                ),
+              ]
+            : columns
+        }
         header={<div>ABC-анализ</div>}
         footer={<div>Всего записей: {totalItems}</div>}
         onSort={handleSort}
@@ -612,9 +752,19 @@ export const DashboardTable = ({
         isDashboardTable={true}
         pagination={paginationConfig}
         sortState={{ key: sortColumn, direction: sortDirection }}
-        columnSettings={columnSettings}
+        columnSettings={mergedColumnSettings}
         clientSideSort={true}
         loading={loading}
+      />
+
+      {/* Модальное окно настроек */}
+      <ColumnSettings
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        columns={columns}
+        onColumnSettingsChange={handleColumnSettingsChange}
+        initialSettings={columnSettings}
+        columnsOrder={columnsOrder || []}
       />
     </CardBody>
   );

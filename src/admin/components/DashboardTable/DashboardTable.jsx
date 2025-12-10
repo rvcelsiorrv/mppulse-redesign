@@ -38,7 +38,11 @@ const formatPercent = (value) => {
   return `${number.toLocaleString("ru-RU")} %`;
 };
 
-export const DashboardTable = ({ startDate, endDate }) => {
+export const DashboardTable = ({
+  startDate,
+  endDate,
+  clientSideSort = false,
+}) => {
   const [tableData, setTableData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -99,8 +103,9 @@ export const DashboardTable = ({ startDate, endDate }) => {
           shopId: selectedShop,
           perPage: itemsPerPage,
           currentPage,
-          filterColumn: sortColumn,
-          filterType: sortDirection,
+          // Если включена клиентская сортировка, не передаем параметры сортировки на сервер
+          filterColumn: clientSideSort ? null : sortColumn,
+          filterType: clientSideSort ? null : sortDirection,
         });
 
         const items = Array.isArray(response?.items) ? response.items : [];
@@ -187,6 +192,7 @@ export const DashboardTable = ({ startDate, endDate }) => {
     userId,
     sortColumn,
     sortDirection,
+    clientSideSort,
   ]);
 
   // Загрузка порядка столбцов из /v1/users/settings/abc
@@ -448,9 +454,13 @@ export const DashboardTable = ({ startDate, endDate }) => {
 
   // Обработчик сортировки
   const handleSort = (columnKey, direction) => {
-    setSortColumn(columnKey);
-    setSortDirection(direction);
-    setCurrentPage(1);
+    // Если включена клиентская сортировка, не обновляем состояние для серверной сортировки
+    if (!clientSideSort) {
+      setSortColumn(columnKey);
+      setSortDirection(direction);
+      setCurrentPage(1);
+    }
+    // При клиентской сортировке DataTable обработает сортировку самостоятельно
   };
 
   // Обработчик клика по ячейке
@@ -603,6 +613,7 @@ export const DashboardTable = ({ startDate, endDate }) => {
         pagination={paginationConfig}
         sortState={{ key: sortColumn, direction: sortDirection }}
         columnSettings={columnSettings}
+        clientSideSort={true}
         loading={loading}
       />
     </CardBody>

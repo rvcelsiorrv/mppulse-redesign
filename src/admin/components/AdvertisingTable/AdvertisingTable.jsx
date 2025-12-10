@@ -25,6 +25,7 @@ const AdvertisingTable = ({
   onSortChange,
   loading = false,
   error = null,
+  clientSideSort = false,
 }) => {
   // Функция для генерации случайных данных
 
@@ -471,9 +472,11 @@ const AdvertisingTable = ({
 
   // Обработчик сортировки
   const handleSort = (columnKey, direction) => {
-    if (onSortChange) {
+    // Если включена клиентская сортировка, не вызываем callback для серверной сортировки
+    if (!clientSideSort && onSortChange) {
       onSortChange(columnKey, direction);
     }
+    // При клиентской сортировке DataTable обработает сортировку самостоятельно
   };
 
   // Обработчик клика по ячейке
@@ -656,6 +659,7 @@ const AdvertisingTable = ({
           className=""
           dynamicHeight={true}
           maxHeight="550px"
+          clientSideSort={true}
           loading={loading}
         />
       </CardBody>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import "./DataTable.css";
 import Button from "../Button";
@@ -52,6 +52,7 @@ const DataTable = ({
   // Настройки столбцов
   columnSettings = {}, // Объект с настройками столбцов: { key: { visible, pinned } }
   sortState = null,
+  clientSideSort = false, // Флаг для включения клиентской сортировки
 
   // Состояние загрузки
   loading = false,
@@ -68,6 +69,72 @@ const DataTable = ({
       });
     }
   }, [externalSortKey, externalSortDirection, sortState]);
+
+  // Функция для клиентской сортировки данных (определена до использования)
+  const sortData = (dataToSort, columnKey, direction) => {
+    if (!Array.isArray(dataToSort) || !columnKey) {
+      return dataToSort;
+    }
+
+    const sorted = [...dataToSort].sort((a, b) => {
+      const aVal = a[columnKey];
+      const bVal = b[columnKey];
+
+      // Обработка null/undefined
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+
+      // Если значения объекты с полем value (например, для форматированных значений)
+      const aValue =
+        typeof aVal === "object" && aVal !== null && "value" in aVal
+          ? aVal.value
+          : aVal;
+      const bValue =
+        typeof bVal === "object" && bVal !== null && "value" in bVal
+          ? bVal.value
+          : bVal;
+
+      // Сравнение строк
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        // Пытаемся сравнить как числа, если это возможно
+        const aNum = parseFloat(aValue.replace(/\s/g, "").replace(",", "."));
+        const bNum = parseFloat(bValue.replace(/\s/g, "").replace(",", "."));
+
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+          return direction === "asc" ? aNum - bNum : bNum - aNum;
+        }
+
+        return direction === "asc"
+          ? aValue.localeCompare(bValue, "ru")
+          : bValue.localeCompare(aValue, "ru");
+      }
+
+      // Сравнение чисел
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return direction === "asc" ? aValue - bValue : bValue - aValue;
+      }
+
+      // Преобразуем в строки для сравнения
+      const aStr = String(aValue);
+      const bStr = String(bValue);
+      return direction === "asc"
+        ? aStr.localeCompare(bStr, "ru")
+        : bStr.localeCompare(aStr, "ru");
+    });
+
+    return sorted;
+  };
+
+  // Вычисляем отсортированные данные с помощью useMemo
+  const computedSortedData = useMemo(() => {
+    if (!clientSideSort || !sortConfig.key || !sortConfig.direction) {
+      return null;
+    }
+    const safeData = Array.isArray(data) ? data : [];
+    return sortData(safeData, sortConfig.key, sortConfig.direction);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, sortConfig.key, sortConfig.direction, clientSideSort]);
 
   const [selectedRows, setSelectedRows] = useState(new Set());
   const [showVerticalScrollbar, setShowVerticalScrollbar] = useState(true);
@@ -191,7 +258,12 @@ const DataTable = ({
   // Вычисление данных для отображения
   const getDisplayData = () => {
     // Убеждаемся, что data является массивом
-    const safeData = Array.isArray(data) ? data : [];
+    let safeData = Array.isArray(data) ? data : [];
+
+    // Применяем клиентскую сортировку, если включена
+    if (clientSideSort && computedSortedData !== null) {
+      safeData = computedSortedData;
+    }
 
     if (!pagination) {
       return safeData;
@@ -208,7 +280,12 @@ const DataTable = ({
 
   const displayData = getDisplayData();
   const safeData = Array.isArray(data) ? data : [];
-  const totalItems = pagination?.totalItems ?? safeData.length;
+  // При клиентской сортировке используем длину отсортированных данных для подсчета totalItems
+  const dataForTotalItems =
+    clientSideSort && computedSortedData !== null
+      ? computedSortedData
+      : safeData;
+  const totalItems = pagination?.totalItems ?? dataForTotalItems.length;
   const totalPages = pagination
     ? Math.max(
         1,
@@ -350,7 +427,7 @@ const DataTable = ({
 
   // Обработка сортировки
   const handleSort = (columnKey) => {
-    if (!sortable || !onSort) return;
+    if (!sortable) return;
 
     let direction = "desc";
     if (sortConfig.key === columnKey) {
@@ -358,7 +435,17 @@ const DataTable = ({
     }
 
     setSortConfig({ key: columnKey, direction });
-    onSort(columnKey, direction);
+
+    // Если включена клиентская сортировка, сбрасываем страницу на первую
+    if (clientSideSort) {
+      // Сбрасываем страницу на первую при сортировке
+      if (pagination && !pagination.serverSide) {
+        setCurrentPage(1);
+      }
+    } else if (onSort) {
+      // Иначе вызываем callback для серверной сортировки
+      onSort(columnKey, direction);
+    }
   };
 
   // Обработка выбора строк

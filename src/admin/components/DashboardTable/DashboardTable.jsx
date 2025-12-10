@@ -787,7 +787,7 @@ export const DashboardTable = ({
           pagination={paginationConfig}
           sortState={{ key: sortColumn, direction: sortDirection }}
           columnSettings={mergedColumnSettings}
-          clientSideSort={true}
+          clientSideSort={false}
           loading={loading}
         />
       )}

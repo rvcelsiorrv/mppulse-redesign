@@ -693,7 +693,7 @@ const AdvertisingTable = ({
             className=""
             dynamicHeight={true}
             maxHeight="550px"
-            clientSideSort={true}
+            clientSideSort={false}
             loading={loading}
           />
         )}

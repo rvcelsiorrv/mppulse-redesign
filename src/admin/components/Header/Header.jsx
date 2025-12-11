@@ -21,31 +21,16 @@ const Header = () => {
   };
 
   const handleLogout = () => {
-    // Очищаем все данные пользователя
-    localStorage.removeItem("user");
-    localStorage.removeItem("userInfo");
-    localStorage.removeItem("shops");
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("token");
-    localStorage.removeItem("telegram_auth_data");
-    localStorage.removeItem("telegramUser");
-    localStorage.removeItem("selectedShop");
-    localStorage.removeItem("pwa-installed");
-    localStorage.removeItem("widget-config");
+    // Сохраняем completedSteps перед очисткой
+    const completedSteps = localStorage.getItem("completedSteps");
 
-    // Очищаем все диапазоны дат
-    Object.keys(localStorage).forEach((key) => {
-      if (key.startsWith("dateRange_")) {
-        localStorage.removeItem(key);
-      }
-    });
+    // Очищаем весь localStorage
+    localStorage.clear();
 
-    // Очищаем все выбранные статьи
-    Object.keys(localStorage).forEach((key) => {
-      if (key.startsWith("selectedArticles_")) {
-        localStorage.removeItem(key);
-      }
-    });
+    // Восстанавливаем только completedSteps
+    if (completedSteps) {
+      localStorage.setItem("completedSteps", completedSteps);
+    }
 
     navigate("login");
   };

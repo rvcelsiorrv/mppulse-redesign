@@ -1,7 +1,9 @@
 import { useState, useEffect, useContext, useRef, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { ShopContext } from "../../providers/ShopContext.jsx";
 import Chart from "react-apexcharts";
 import { useViewport } from "../../hooks/use-viewport";
+import { useMediaQuery } from "react-responsive";
 import axios from "axios";
 import MetricSettings from "../MetricSettings/MetricSettings";
 
@@ -13,6 +15,8 @@ const BigChart = ({
   onToggleCollapse,
   allowMultipleMetrics = false, // Флаг для включения новой логики с множественными метриками
 }) => {
+  const location = useLocation();
+
   // Определяем начальное значение в зависимости от режима
   const getInitialChart = () => {
     if (location.pathname.includes("/advertising")) {
@@ -31,6 +35,12 @@ const BigChart = ({
     allowMultipleMetrics ? null : getInitialChart()
   );
   const [_, width] = useViewport();
+
+  // Используем useMediaQuery для определения breakpoints
+  const isUpTo500 = useMediaQuery({ maxWidth: 500 });
+  const isUpTo640 = useMediaQuery({ maxWidth: 640 });
+  const isUpTo1024 = useMediaQuery({ maxWidth: 1024 });
+
   const [allChartData, setAllChartData] = useState({}); // Храним все данные метрик
   const [dates, setDates] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -97,6 +107,26 @@ const BigChart = ({
         // Устанавливаем все метрики как активные по умолчанию
         setActiveCharts(rnpMetrics.map((m) => m.key));
       }
+    } else if (
+      allowMultipleMetrics &&
+      !location.pathname.includes("/rnp") &&
+      !location.pathname.includes("/advertising")
+    ) {
+      // Загружаем сохраненные активные метрики для дашборда
+      const storageKey = `dashboardChartActiveMetrics_${
+        selectedShop || "default"
+      }`;
+      const savedMetrics = localStorage.getItem(storageKey);
+      if (savedMetrics) {
+        try {
+          const parsed = JSON.parse(savedMetrics);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setActiveCharts(parsed);
+          }
+        } catch (e) {
+          console.error("Ошибка при загрузке активных метрик дашборда:", e);
+        }
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedShop]);
@@ -140,6 +170,27 @@ const BigChart = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metricSettings]);
+
+  // Сохраняем активные метрики дашборда в localStorage при их изменении
+  useEffect(() => {
+    if (
+      allowMultipleMetrics &&
+      activeCharts &&
+      activeCharts.length > 0 &&
+      !location.pathname.includes("/rnp") &&
+      !location.pathname.includes("/advertising")
+    ) {
+      const storageKey = `dashboardChartActiveMetrics_${
+        selectedShop || "default"
+      }`;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(activeCharts));
+      } catch (e) {
+        console.error("Ошибка при сохранении активных метрик дашборда:", e);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCharts, selectedShop, allowMultipleMetrics, location.pathname]);
 
   // Функция для получения userId из localStorage
   const getUserIdFromStorage = () => {
@@ -346,9 +397,7 @@ const BigChart = ({
             } else if (parsed.values) {
               articlesFromLocalStorage = parsed.values || [];
             }
-          } catch (e) {
-            console.error("Ошибка при парсинге данных из localStorage:", e);
-          }
+          } catch (e) {}
         }
 
         const articlesToUse =
@@ -460,9 +509,7 @@ const BigChart = ({
             } else if (parsed.values) {
               articlesFromLocalStorage = parsed.values || [];
             }
-          } catch (e) {
-            console.error("Ошибка при парсинге данных из localStorage:", e);
-          }
+          } catch (e) {}
         }
 
         const articlesToUse =
@@ -633,106 +680,248 @@ const BigChart = ({
     };
   }, [userId, actualStartDate, actualEndDate, selectedShop, selectedArticle]);
 
-  // Создаем массив меток для оси X с помощью useMemo
-  // Если дат больше 90, показываем только каждую 4-ю дату (начиная с первой)
-  // Если дат больше 50 и ≤ 90, показываем каждую 2-ю дату (начиная с первой)
-  // Если дат 50 или меньше, показываем все даты (каждый день)
-  const xAxisLabels = useMemo(() => {
-    if (!dates || dates.length === 0) {
-      return [];
+  // Определяем шаг для отображения меток
+  const labelStep = useMemo(() => {
+    if (dates.length > 90) return 4;
+    if (dates.length > 50) return 2;
+    return 1;
+  }, [dates.length]);
+
+  // Refs для вычисления динамической высоты (объявляем до использования)
+  const containerRef = useRef(null);
+  const headerRef = useRef(null);
+  const screenWidth = width || 640; // Fallback для мобильных устройств
+  const [chartHeight, setChartHeight] = useState(440); // Начальное значение, будет пересчитано
+
+  // Вычисляем динамическую высоту графика на основе доступного пространства
+  useEffect(() => {
+    if (collapsed || !containerRef.current || !headerRef.current) {
+      return;
     }
 
-    const labels = dates.map((date, index) => {
-      if (dates.length > 90) {
-        // Показываем только каждую 4-ю дату (индексы 0, 4, 8, 12, ...)
-        if (index % 4 === 0) {
-          return date; // Возвращаем дату как есть
-        }
-        return ""; // Пустая строка для остальных дат
-      } else if (dates.length > 50) {
-        // Если дат больше 50 и ≤ 90, показываем каждую 2-ю дату (индексы 0, 2, 4, 6, ...)
-        if (index % 2 === 0) {
-          return date; // Возвращаем дату как есть
-        }
-        return ""; // Пустая строка для остальных дат
+    const updateChartHeight = () => {
+      const containerRect = containerRef.current.getBoundingClientRect();
+      const headerRect = headerRef.current.getBoundingClientRect();
+      const availableHeight = containerRect.height - headerRect.height;
+
+      // Минимальная высота для графика в зависимости от ширины экрана
+      let minHeight;
+      if (isUpTo500) {
+        minHeight = 460;
+      } else if (isUpTo640) {
+        minHeight = 500;
+      } else if (isUpTo1024) {
+        minHeight = 540;
       } else {
-        // Если дат 50 или меньше, показываем все даты (каждый день)
-        return date; // Возвращаем дату как есть
+        minHeight = 540;
       }
-    });
 
-    // Логи для отладки
-    console.log("=== BigChart Debug Info ===");
-    console.log("📊 Количество дат (dates.length):", dates.length);
-    console.log("📋 Первые 5 дат:", dates.slice(0, 5));
-    console.log("📋 Последние 5 дат:", dates.slice(-5));
-    console.log("🏷️ Длина массива меток (xAxisLabels.length):", labels.length);
-    console.log("🏷️ Первые 10 меток:", labels.slice(0, 10));
-    console.log(
-      "🏷️ Количество непустых меток:",
-      labels.filter((label) => label !== "").length
-    );
-    console.log(
-      "🏷️ Индексы непустых меток:",
-      labels
-        .map((label, idx) => (label !== "" ? idx : null))
-        .filter((idx) => idx !== null)
-        .slice(0, 10)
-    );
-    console.log("===========================");
+      const calculatedHeight = Math.max(minHeight, availableHeight);
 
-    return labels;
-  }, [dates]);
+      setChartHeight(calculatedHeight);
+    };
 
-  // Вычисляем высоту графика в зависимости от ширины экрана и количества дат
-  // Если дат ≤ 50 и показываются все даты, увеличиваем высоту для повернутых дат
-  // Если width не определена, используем значение по умолчанию для мобильных устройств
-  const screenWidth = width || 640; // Fallback для мобильных устройств
-  const baseChartHeight =
-    screenWidth <= 640 ? 350 : screenWidth <= 1024 ? 380 : 520;
-  const chartHeight =
-    dates.length <= 50 ? baseChartHeight + 60 : baseChartHeight;
+    // Вызываем сразу и при изменении размеров
+    updateChartHeight();
 
-  // Вычисляем нижний padding в зависимости от количества дат
-  // Если дат ≤ 50 и показываются все даты, нужно значительно больше места для повернутых дат
-  const gridBottomPadding = dates.length <= 50 ? 80 : 50;
+    const resizeObserver = new ResizeObserver(updateChartHeight);
+    if (containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+    if (headerRef.current) {
+      resizeObserver.observe(headerRef.current);
+    }
 
-  const options = {
-    chart: {
-      height: chartHeight,
-      toolbar: {
-        show: false,
+    // Также слушаем resize окна
+    window.addEventListener("resize", updateChartHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateChartHeight);
+    };
+  }, [collapsed, screenWidth, isUpTo500, isUpTo640, isUpTo1024]);
+
+  // Создаем ключ для принудительного перерисовки графика при изменении метрик
+  const chartKey = useMemo(() => {
+    const activeChartsStr = allowMultipleMetrics
+      ? (activeCharts || []).sort().join(",")
+      : activeChart || "";
+    // Добавляем isMetricSettingsOpen в ключ, чтобы график перерисовывался при открытии/закрытии модального окна
+    return `${activeChartsStr}-${dates.length}-${actualStartDate}-${actualEndDate}-${isMetricSettingsOpen}`;
+  }, [
+    activeChart,
+    activeCharts,
+    allowMultipleMetrics,
+    dates.length,
+    actualStartDate,
+    actualEndDate,
+    isMetricSettingsOpen,
+  ]);
+
+  // Функция для принудительного показа меток через DOM
+  const forceShowLabels = useRef(() => {
+    try {
+      const labelElements = document.querySelectorAll(
+        ".apexcharts-xaxis-label"
+      );
+      labelElements.forEach((el) => {
+        if (el && el.textContent && el.textContent.trim() !== "") {
+          el.style.display = "";
+          el.style.visibility = "visible";
+          el.style.opacity = "1";
+        }
+      });
+    } catch (e) {
+      // Игнорируем ошибки
+    }
+  });
+
+  // Принудительно показываем метки при изменении активных графиков
+  useEffect(() => {
+    if (dates.length === 0) return;
+
+    const timers = [
+      setTimeout(() => forceShowLabels.current(), 100),
+      setTimeout(() => forceShowLabels.current(), 300),
+      setTimeout(() => forceShowLabels.current(), 500),
+    ];
+
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+    };
+  }, [activeChart, activeCharts, dates.length, chartKey]);
+
+  // Принудительно обновляем размеры графика после загрузки данных и установки активных метрик
+  useEffect(() => {
+    if (dates.length === 0 || loading) return;
+
+    // Принудительно обновляем размеры графика через небольшой таймаут
+    const timer = setTimeout(() => {
+      const chartElement = document.querySelector(".apexcharts-canvas");
+      if (chartElement) {
+        const chartContext = window.ApexCharts?.exec(
+          chartElement?.closest(".apexcharts-container")?.querySelector("div")
+            ?.id
+        );
+        if (chartContext && chartContext.updateOptions) {
+          chartContext.updateOptions(
+            {
+              chart: { height: chartHeight },
+            },
+            false,
+            false
+          );
+        }
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [dates.length, activeCharts, activeChart, chartKey, loading, chartHeight]);
+
+  // Вычисляем нижний padding в зависимости от количества дат и размера экрана
+  // Оптимизируем отступы: для повернутых меток нужен достаточный отступ, чтобы даты не перекрывали график
+  // Для малого количества дней (<=7) используем оптимальный padding - достаточно места для дат, но без лишнего пустого пространства
+  const gridBottomPadding =
+    dates.length <= 7
+      ? screenWidth <= 640
+        ? 22
+        : 20
+      : screenWidth <= 640
+      ? dates.length <= 50
+        ? 50
+        : dates.length <= 90
+        ? 45
+        : 40
+      : dates.length <= 50
+      ? 45
+      : dates.length <= 90
+      ? 40
+      : 35;
+
+  // Вычисляем левый padding для предотвращения обрезания первой метки при повороте
+  const gridLeftPadding =
+    dates.length <= 7 ? (screenWidth <= 640 ? 40 : 35) : 20;
+
+  const options = useMemo(() => {
+    return {
+      chart: {
+        height: chartHeight,
+        toolbar: {
+          show: false,
+        },
+        zoom: {
+          enabled: false,
+        },
+        offsetY: 0,
+        offsetX: 0,
+        parentHeightOffset: 0,
+        // Убираем автоматические отступы, чтобы график занимал все пространство
+        sparkline: {
+          enabled: false,
+        },
+        events: {
+          updated: function (chartContext, config) {
+            // Принудительно обновляем размеры графика сразу, без задержки
+            if (chartContext) {
+              // Используем текущее значение chartHeight из замыкания
+              if (chartContext.updateOptions) {
+                chartContext.updateOptions(
+                  {
+                    chart: { height: chartHeight },
+                  },
+                  false,
+                  false
+                );
+              }
+            }
+            // Принудительно показываем метки после обновления графика
+            setTimeout(() => forceShowLabels.current(), 100);
+            setTimeout(() => forceShowLabels.current(), 300);
+          },
+          mounted: function (chartContext, config) {
+            // Принудительно обновляем размеры графика при монтировании сразу
+            if (chartContext) {
+              // Используем текущее значение chartHeight из замыкания
+              if (chartContext.updateOptions) {
+                chartContext.updateOptions(
+                  {
+                    chart: { height: chartHeight },
+                  },
+                  false,
+                  false
+                );
+              }
+            }
+            // Принудительно показываем метки после монтирования графика
+            setTimeout(() => forceShowLabels.current(), 100);
+            setTimeout(() => forceShowLabels.current(), 300);
+          },
+        },
       },
-      zoom: {
-        enabled: false,
-      },
-      offsetY: 0,
-      parentHeightOffset: 0,
-    },
-    tooltip: {
-      custom: function ({ series, seriesIndex, dataPointIndex, w }) {
-        // Получаем дату из массива dates по индексу точки
-        const date = dates[dataPointIndex];
-        const formattedDate = date || ""; // Используем дату как есть без форматирования
+      tooltip: {
+        custom: function ({ series, seriesIndex, dataPointIndex, w }) {
+          // Получаем дату из массива dates по индексу точки
+          const date = dates[dataPointIndex];
+          const formattedDate = date || ""; // Используем дату как есть без форматирования
 
-        const currentActiveCharts = getCurrentActiveCharts();
+          const currentActiveCharts = getCurrentActiveCharts();
 
-        // Создаем строки для всех активных метрик
-        const metricRows = currentActiveCharts
-          .map((chartType, index) => {
-            const value = series[index][dataPointIndex];
-            const unit = chartUnitsMapping[chartType];
-            const color = allowMultipleMetrics
-              ? chartColorsMapping[chartType]
-              : "#36A2EB"; // Синий цвет для старого режима
+          // Создаем строки для всех активных метрик
+          const metricRows = currentActiveCharts
+            .map((chartType, index) => {
+              const value = series[index][dataPointIndex];
+              const unit = chartUnitsMapping[chartType];
+              const color = allowMultipleMetrics
+                ? chartColorsMapping[chartType]
+                : "#36A2EB"; // Синий цвет для старого режима
 
-            // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
-            const roundedValue = Math.floor(value);
-            const displayValue = roundedValue
-              .toString()
-              .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+              // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
+              const roundedValue = Math.floor(value);
+              const displayValue = roundedValue
+                .toString()
+                .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
-            return `
+              return `
             <div style="display: flex; align-items: center; gap: 6px; margin-top: ${
               index > 0 ? "4px" : "0"
             };">
@@ -745,10 +934,10 @@ const BigChart = ({
               <span>${chartType}: ${displayValue} ${unit}</span>
             </div>
           `;
-          })
-          .join("");
+            })
+            .join("");
 
-        return `
+          return `
           <div style="
             background: #f8f9fa;
             padding: 8px 12px;
@@ -760,189 +949,274 @@ const BigChart = ({
             ${metricRows}
           </div>
         `;
+        },
       },
-    },
-    stroke: {
-      curve: "smooth",
-      width: 2,
+      stroke: {
+        curve: "smooth",
+        width: 2,
+        colors: getCurrentActiveCharts().map((chartType) =>
+          getChartColor(chartType)
+        ),
+      },
+      markers: {
+        size: 3,
+        colors: getCurrentActiveCharts().map(() => "transparent"),
+        strokeColors: getCurrentActiveCharts().map((chartType) =>
+          getChartColor(chartType)
+        ),
+        strokeWidth: 3,
+        hover: {
+          size: 4,
+        },
+      },
+      xaxis: {
+        categories: dates,
+        tooltip: {
+          enabled: false,
+        },
+        labels: {
+          rotate: -45,
+          rotateAlways: true, // Всегда поворачивать метки
+          hideOverlappingLabels: false, // Отключаем автоматическое скрытие меток
+          show: true, // Явно включаем отображение меток
+          showDuplicates: true, // Показывать дубликаты
+          offsetY: dates.length <= 7 ? -5 : 0, // Для малого количества дней минимально уменьшаем вертикальное смещение, чтобы даты были ниже графика
+          offsetX: 0, // Явно устанавливаем горизонтальное смещение
+          style: {
+            colors: "#6C7A99",
+            fontSize: "12px",
+          },
+          formatter: function (value, timestamp, opts) {
+            // Если value является числом (индекс), получаем дату из массива dates
+            let dateValue = value;
+            const originalValue = value;
+            if (typeof value === "number" && dates && dates.length > value) {
+              dateValue = dates[value];
+            }
+
+            // Проверяем, что dateValue является строкой
+            if (!dateValue || typeof dateValue !== "string") {
+              return "";
+            }
+
+            // Находим индекс даты в массиве dates по значению dateValue
+            const index = dates.findIndex((date) => date === dateValue);
+
+            let result = "";
+
+            // Если для малого количества дней (<= 7), показываем все даты
+            if (dates.length <= 7) {
+              result = dateValue;
+            }
+            // Всегда показываем первую и последнюю дату
+            else if (index === 0 || index === dates.length - 1) {
+              result = dateValue;
+            }
+            // Показываем метку только если индекс кратен labelStep
+            else if (index !== -1 && index % labelStep === 0) {
+              result = dateValue;
+            }
+            // Возвращаем пустую строку для меток, которые не должны отображаться
+            else {
+              result = "";
+            }
+
+            return result;
+          },
+        },
+        axisTicks: {
+          show: false,
+        },
+        axisBorder: {
+          show: false,
+        },
+        floating: false,
+        position: "bottom",
+      },
+      yaxis: {
+        axisBorder: {
+          show: true,
+          color: "#E3E8F5",
+          width: 1,
+          offsetX: 0,
+          offsetY: 0,
+        },
+        axisTicks: {
+          show: true,
+          borderType: "solid",
+          color: "#E3E8F5",
+          width: 4,
+          offsetX: 0,
+          offsetY: 0,
+        },
+        labels: {
+          formatter: function (value) {
+            // Округляем до 2 знаков после запятой и форматируем только целую часть
+            const rounded = Math.round(value * 100) / 100;
+            const parts = rounded.toString().split(".");
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            return parts.join(".");
+          },
+          style: {
+            colors: "#6C7A99",
+            fontSize: "12px",
+          },
+        },
+      },
+      grid: {
+        borderColor: "#E3E8F5",
+        padding: {
+          top: dates.length <= 7 ? 5 : 10, // Для малого количества дней уменьшаем верхний отступ
+          right: 10,
+          left: gridLeftPadding, // Динамический отступ слева для предотвращения обрезания первой метки
+          bottom: gridBottomPadding, // Оптимизированный padding для меток (минимальный для малого количества дней)
+        },
+        xaxis: {
+          lines: {
+            show: false,
+          },
+        },
+        yaxis: {
+          lines: {
+            show: true,
+          },
+        },
+      },
+      legend: {
+        show: false,
+        position: "bottom",
+        floating: false,
+      },
       colors: getCurrentActiveCharts().map((chartType) =>
         getChartColor(chartType)
       ),
-    },
-    markers: {
-      size: 3,
-      colors: getCurrentActiveCharts().map(() => "transparent"),
-      strokeColors: getCurrentActiveCharts().map((chartType) =>
-        getChartColor(chartType)
-      ),
-      strokeWidth: 3,
-      hover: {
-        size: 4,
-      },
-    },
-    xaxis: {
-      categories: dates,
-      tooltip: {
-        enabled: false,
-      },
-      labels: {
-        rotate: -45,
-        rotateAlways: true, // Всегда поворачивать метки
-        hideOverlappingLabels: false, // Отключаем автоматическое скрытие меток
-        style: {
-          colors: "#6C7A99",
-          fontSize: "12px",
-        },
-        formatter: function (value, timestamp, opts) {
-          // Проверяем, что value является строкой
-          if (!value || typeof value !== "string") {
-            return "";
-          }
-
-          // Находим индекс даты в массиве dates по значению value
-          const index = dates.findIndex((date) => date === value);
-
-          if (index !== -1 && xAxisLabels[index] !== undefined) {
-            const label = xAxisLabels[index] || "";
-
-            // Логируем первые 10 вызовов и каждую 20-ю метку
-            if (index < 10 || index % 20 === 0) {
-              console.log(
-                `🔤 Formatter [${index}]: value="${value}", label="${label}", xAxisLabels.length=${xAxisLabels.length}`
-              );
-            }
-
-            return label;
-          }
-
-          // Fallback если не нашли индекс - возвращаем value как есть
-          return value || "";
-        },
-      },
-      axisTicks: {
-        show: false,
-      },
-    },
-    yaxis: {
-      axisBorder: {
-        show: true,
-        color: "#E3E8F5",
-        width: 1,
-        offsetX: 0,
-        offsetY: 0,
-      },
-      axisTicks: {
-        show: true,
-        borderType: "solid",
-        color: "#E3E8F5",
-        width: 4,
-        offsetX: 0,
-        offsetY: 0,
-      },
-      labels: {
-        formatter: function (value) {
-          // Округляем до 2 знаков после запятой и форматируем только целую часть
-          const rounded = Math.round(value * 100) / 100;
-          const parts = rounded.toString().split(".");
-          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-          return parts.join(".");
-        },
-        style: {
-          colors: "#6C7A99",
-          fontSize: "12px",
-        },
-      },
-    },
-    grid: {
-      borderColor: "#E3E8F5",
-      padding: {
-        top: 0,
-        right: 10,
-        left: 20,
-        bottom: gridBottomPadding, // Динамический padding в зависимости от количества дат
-      },
-    },
-    colors: getCurrentActiveCharts().map((chartType) =>
-      getChartColor(chartType)
-    ),
-    responsive: [
-      {
-        breakpoint: 640,
-        options: {
-          chart: {
-            height: chartHeight,
-          },
-          xaxis: {
-            labels: {
-              rotate: -45,
-              style: {
-                fontSize: "8px",
+      responsive: [
+        {
+          breakpoint: 640,
+          options: {
+            chart: {
+              height: chartHeight,
+            },
+            xaxis: {
+              categories: dates, // Явно указываем categories для мобильной версии
+              tooltip: {
+                enabled: false,
               },
-              formatter: function (value, timestamp, opts) {
-                // Проверяем, что value является строкой
-                if (!value || typeof value !== "string") {
-                  return "";
-                }
-
-                // Находим индекс даты в массиве dates по значению value
-                const index = dates.findIndex((date) => date === value);
-
-                if (index !== -1 && xAxisLabels[index] !== undefined) {
-                  const label = xAxisLabels[index] || "";
-
-                  // Логируем первые 10 вызовов и каждую 20-ю метку (responsive)
-                  if (index < 10 || index % 20 === 0) {
-                    console.log(
-                      `📱 Responsive Formatter [${index}]: value="${value}", label="${label}"`
-                    );
+              labels: {
+                rotate: -45,
+                rotateAlways: true, // Всегда поворачивать метки
+                hideOverlappingLabels: false, // Отключаем автоматическое скрытие меток
+                show: true, // Явно включаем отображение меток
+                showDuplicates: true, // Показывать дубликаты
+                offsetY: dates.length <= 7 ? -5 : 0, // Для малого количества дней минимально уменьшаем вертикальное смещение, чтобы даты были ниже графика
+                offsetX: 0, // Явно устанавливаем горизонтальное смещение
+                style: {
+                  colors: "#6C7A99",
+                  fontSize: "11px", // Увеличиваем размер шрифта для лучшей читаемости на мобильных
+                },
+                formatter: function (value, timestamp, opts) {
+                  // Если value является числом (индекс), получаем дату из массива dates
+                  let dateValue = value;
+                  const originalValue = value;
+                  if (
+                    typeof value === "number" &&
+                    dates &&
+                    dates.length > value
+                  ) {
+                    dateValue = dates[value];
                   }
 
-                  return label;
-                }
-                return value || "";
+                  // Проверяем, что dateValue является строкой
+                  if (!dateValue || typeof dateValue !== "string") {
+                    return "";
+                  }
+
+                  // Находим индекс даты в массиве dates по значению dateValue
+                  const index = dates.findIndex((date) => date === dateValue);
+
+                  let result = "";
+
+                  // Если для малого количества дней (<= 7), показываем все даты
+                  if (dates.length <= 7) {
+                    result = dateValue;
+                  }
+                  // Всегда показываем первую и последнюю дату
+                  else if (index === 0 || index === dates.length - 1) {
+                    result = dateValue;
+                  }
+                  // Показываем метку только если индекс кратен labelStep
+                  else if (index !== -1 && index % labelStep === 0) {
+                    result = dateValue;
+                  }
+                  // Возвращаем пустую строку для меток, которые не должны отображаться
+                  else {
+                    result = "";
+                  }
+
+                  return result;
+                },
+              },
+              axisBorder: {
+                show: false,
+              },
+              floating: false,
+              position: "bottom",
+            },
+            yaxis: {
+              labels: {
+                style: {
+                  fontSize: "11px", // Увеличиваем размер шрифта для лучшей читаемости на мобильных
+                },
               },
             },
-          },
-          yaxis: {
-            labels: {
-              style: {
-                fontSize: "8px",
+            grid: {
+              padding: {
+                top: dates.length <= 7 ? 5 : 10, // Для малого количества дней уменьшаем верхний отступ
+                right: 10,
+                left: gridLeftPadding, // Используем динамический отступ слева для предотвращения обрезания первой метки
+                bottom: gridBottomPadding, // Оптимизированный padding для меток (минимальный для малого количества дней)
               },
-            },
-          },
-          grid: {
-            padding: {
-              bottom: gridBottomPadding, // Динамический padding в зависимости от количества дат
             },
           },
         },
-      },
-    ],
-  };
+      ],
+    };
+  }, [
+    chartHeight,
+    dates,
+    labelStep,
+    gridBottomPadding,
+    gridLeftPadding,
+    screenWidth,
+    activeCharts,
+    activeChart,
+    allowMultipleMetrics,
+    metricSettings,
+    location.pathname,
+  ]);
 
   const series = getCurrentActiveCharts().map((chartType) => ({
     name: chartType,
     data: allChartData[chartType] || [],
   }));
+
   // max-w-[1020px] max-lg:max-w-[672px] max-sm:max-w-[350px] max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]
   return (
     <div
-      className={`bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-0 overflow-hidden relative ${
+      ref={containerRef}
+      className={`bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-0 overflow-hidden relative flex flex-col ${
         collapsed
           ? "h-auto"
-          : "min-[1920px]:h-[554px] max-[1920px]:h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]"
+          : "min-[1920px]:h-[554px] max-[1920px]:h-[554px] max-lg:max-h-[404px] max-sm:max-h-[500px]"
       }`}
     >
       <div
-        className={`flex justify-between px-5 items-center max-sm:gap-y-[14px] max-sm:justify-between w-full ${
+        ref={headerRef}
+        className={`flex justify-between px-5 items-center max-sm:gap-y-[14px] max-sm:justify-between w-full shrink-0 ${
           collapsed
-            ? "py-5 max-sm:justify-between"
+            ? "py-5 max-sm:justify-between items-start"
             : "pt-5 max-sm:pt-[12px] max-sm:justify-between"
-        } ${
-          collapsed
-            ? ""
-            : "max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]"
-        } max-[500px]:flex-col`}
+        } ${collapsed ? "" : "pb-0"} max-[500px]:flex-col`}
       >
         <div className="flex items-center gap-2">
           {onToggleCollapse && (
@@ -1073,9 +1347,10 @@ const BigChart = ({
       </div>
       {!collapsed && (
         <div
+          className="flex-1 min-h-0 overflow-hidden"
           style={{
-            paddingBottom: dates.length <= 50 ? "20px" : "0",
-            minHeight: screenWidth <= 640 ? "350px" : "auto",
+            paddingBottom: "0",
+            height: `${chartHeight}px`,
           }}
         >
           {loading ? (
@@ -1101,6 +1376,7 @@ const BigChart = ({
             </div>
           ) : (
             <Chart
+              key={chartKey}
               options={options}
               series={series}
               type="line"

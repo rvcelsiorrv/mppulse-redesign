@@ -46,7 +46,6 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
     const makeRequest = () => {
       const getCardData = async () => {
         try {
-          setLoading(true);
           let userId = null;
 
           // Проверяем localStorage для выбранных артикулов (fallback)
@@ -143,11 +142,14 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
 
           // Пропускаем если параметры не изменились
           if (prevParamsRef.current === paramsKey) {
-            setLoading(false);
+            // Не меняем loading, так как данные уже должны быть загружены
             return;
           }
 
           prevParamsRef.current = paramsKey;
+
+          // Устанавливаем loading в true только перед началом запроса к /summary
+          setLoading(true);
           try {
             const userInfo = localStorage.getItem("userInfo");
             if (userInfo) {

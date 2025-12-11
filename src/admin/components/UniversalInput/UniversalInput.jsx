@@ -286,6 +286,16 @@ const UniversalInput = forwardRef(
                     localStorage.removeItem(key);
                   }
                 });
+
+                // Очищаем настройки метрик графиков (дашборд и РНП)
+                Object.keys(localStorage).forEach((key) => {
+                  if (
+                    key.startsWith("dashboardChartActiveMetrics_") ||
+                    key.startsWith("rnpChartMetricSettings_")
+                  ) {
+                    localStorage.removeItem(key);
+                  }
+                });
               }}
               to="/forgot-password"
               className="text-[12px] text-[#3F6BE8] leading-[15px]"

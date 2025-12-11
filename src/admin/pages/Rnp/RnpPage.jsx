@@ -52,7 +52,7 @@ export const RnpPage = () => {
         </div>
       </div> */}
       <RnpTable sku={selectedArticle?.sku} />
-      {/* <div className="w-full min-w-0 mb-[80px]">
+      <div className="w-full min-w-0">
         <BigChart
           selectedArticle={
             selectedArticles && selectedArticles.length > 0
@@ -65,7 +65,7 @@ export const RnpPage = () => {
           onToggleCollapse={() => setIsBigChartCollapsed(!isBigChartCollapsed)}
           allowMultipleMetrics={true}
         />
-      </div> */}
+      </div>
     </main>
   );
 };

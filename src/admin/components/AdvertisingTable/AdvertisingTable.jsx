@@ -681,6 +681,7 @@ const AdvertisingTable = ({
               className="max-[470px]:w-full w-[160px]"
               // width="160px"
               height="36px"
+              fontSize="12px"
               isHover={true}
               isActive={false}
             />

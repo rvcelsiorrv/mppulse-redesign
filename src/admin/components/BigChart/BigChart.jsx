@@ -3,6 +3,7 @@ import { ShopContext } from "../../providers/ShopContext.jsx";
 import Chart from "react-apexcharts";
 import { useViewport } from "../../hooks/use-viewport";
 import axios from "axios";
+import MetricSettings from "../MetricSettings/MetricSettings";
 
 const BigChart = ({
   startDate,
@@ -38,6 +39,107 @@ const BigChart = ({
   const [userId, setUserId] = useState(null);
   // Таймер для дебаунсинга
   const debounceTimerRef = useRef(null);
+
+  const { selectedShop } = useContext(ShopContext);
+
+  // Состояние для настроек метрик (только для страницы РНП)
+  const [isMetricSettingsOpen, setIsMetricSettingsOpen] = useState(false);
+  const [metricSettings, setMetricSettings] = useState({});
+
+  // Метрики для страницы РНП
+  const rnpMetrics = [
+    { key: "Заказы, шт", title: "Заказы, шт" },
+    { key: "Средняя цена, ₽", title: "Средняя цена, ₽" },
+    { key: "Добавления в корзину", title: "Добавления в корзину" },
+    { key: "Переходы в карточку", title: "Переходы в карточку" },
+    { key: "Расходы на рекламу, ₽", title: "Расходы на рекламу, ₽" },
+    { key: "Чистая прибыль, ₽", title: "Чистая прибыль, ₽" },
+  ];
+
+  // Загружаем настройки метрик из localStorage
+  useEffect(() => {
+    if (location.pathname.includes("/rnp")) {
+      const storageKey = `rnpChartMetricSettings_${selectedShop || "default"}`;
+      const savedSettings = localStorage.getItem(storageKey);
+      if (savedSettings) {
+        try {
+          const parsed = JSON.parse(savedSettings);
+          setMetricSettings(parsed);
+
+          // Автоматически устанавливаем все видимые метрики как активные
+          const visibleMetrics = Object.keys(parsed).filter(
+            (key) => parsed[key]?.visible !== false
+          );
+          if (visibleMetrics.length > 0) {
+            setActiveCharts(visibleMetrics);
+          }
+        } catch (e) {
+          console.error("Ошибка при загрузке настроек метрик:", e);
+          // При ошибке используем настройки по умолчанию
+          const defaultSettings = {};
+          rnpMetrics.forEach((metric) => {
+            defaultSettings[metric.key] = {
+              visible: true,
+              title: metric.title,
+            };
+          });
+          setMetricSettings(defaultSettings);
+          // Устанавливаем все метрики как активные по умолчанию
+          setActiveCharts(rnpMetrics.map((m) => m.key));
+        }
+      } else {
+        // Настройки по умолчанию - все метрики видимы
+        const defaultSettings = {};
+        rnpMetrics.forEach((metric) => {
+          defaultSettings[metric.key] = { visible: true, title: metric.title };
+        });
+        setMetricSettings(defaultSettings);
+        // Устанавливаем все метрики как активные по умолчанию
+        setActiveCharts(rnpMetrics.map((m) => m.key));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedShop]);
+
+  // Сохраняем настройки метрик в localStorage
+  const saveMetricSettings = (settings) => {
+    const storageKey = `rnpChartMetricSettings_${selectedShop || "default"}`;
+    localStorage.setItem(storageKey, JSON.stringify(settings));
+    setMetricSettings(settings);
+  };
+
+  // Обработчик изменения настроек метрик
+  const handleMetricSettingsChange = ({ settings }) => {
+    saveMetricSettings(settings);
+
+    // Автоматически устанавливаем все видимые метрики как активные
+    const visibleMetrics = Object.keys(settings).filter(
+      (key) => settings[key]?.visible !== false
+    );
+
+    if (visibleMetrics.length > 0) {
+      // Устанавливаем все видимые метрики как активные
+      setActiveCharts(visibleMetrics);
+    }
+  };
+
+  // Автоматически устанавливаем видимые метрики при загрузке настроек
+  useEffect(() => {
+    if (
+      location.pathname.includes("/rnp") &&
+      Object.keys(metricSettings).length > 0
+    ) {
+      const visibleMetrics = Object.keys(metricSettings).filter(
+        (key) => metricSettings[key]?.visible !== false
+      );
+
+      if (visibleMetrics.length > 0) {
+        // Устанавливаем все видимые метрики как активные
+        setActiveCharts(visibleMetrics);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metricSettings]);
 
   // Функция для получения userId из localStorage
   const getUserIdFromStorage = () => {
@@ -153,11 +255,25 @@ const BigChart = ({
 
   // Получаем текущие активные метрики в зависимости от режима
   const getCurrentActiveCharts = () => {
+    let charts = [];
     if (allowMultipleMetrics) {
-      return activeCharts || [];
+      charts = activeCharts || [];
     } else {
-      return activeChart ? [activeChart] : [];
+      charts = activeChart ? [activeChart] : [];
     }
+
+    // Для страницы РНП фильтруем метрики на основе настроек
+    if (
+      location.pathname.includes("/rnp") &&
+      Object.keys(metricSettings).length > 0
+    ) {
+      return charts.filter((chart) => {
+        const setting = metricSettings[chart];
+        return setting?.visible !== false;
+      });
+    }
+
+    return charts;
   };
 
   // Получаем цвет для метрики в зависимости от режима
@@ -187,8 +303,6 @@ const BigChart = ({
     // Форматируем в dd.mm.yyyy
     return `${day}.${month}.${year}`;
   };
-
-  const { selectedShop } = useContext(ShopContext);
 
   // Функция для получения данных с сервера
   const fetchChartData = async () => {
@@ -820,15 +934,15 @@ const BigChart = ({
       }`}
     >
       <div
-        className={`flex justify-between px-5 items-center max-sm:flex-wrap max-sm:gap-y-[14px] max-sm:justify-center w-full ${
+        className={`flex justify-between px-5 items-center max-sm:gap-y-[14px] max-sm:justify-between w-full ${
           collapsed
-            ? "py-5 max-sm:justify-start"
-            : "pt-5 max-sm:pt-[12px] max-sm:justify-center"
+            ? "py-5 max-sm:justify-between"
+            : "pt-5 max-sm:pt-[12px] max-sm:justify-between"
         } ${
           collapsed
             ? ""
             : "max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]"
-        }`}
+        } max-[500px]:flex-col`}
       >
         <div className="flex items-center gap-2">
           {onToggleCollapse && (
@@ -868,14 +982,14 @@ const BigChart = ({
         {!collapsed &&
           !location.pathname.includes("/advertising") &&
           !location.pathname.includes("/rnp") && (
-            <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
+            <div className="flex gap-[12px] max-sm:gap-[7px] max-[500px]:w-full">
               <button
                 onClick={() =>
                   allowMultipleMetrics
                     ? toggleChart("Прибыль")
                     : setActiveChartSingle("Прибыль")
                 }
-                className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
                   getCurrentActiveCharts().includes("Прибыль")
                     ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                     : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
@@ -889,7 +1003,7 @@ const BigChart = ({
                     ? toggleChart("Продажи")
                     : setActiveChartSingle("Продажи")
                 }
-                className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
                   getCurrentActiveCharts().includes("Продажи")
                     ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                     : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
@@ -903,7 +1017,7 @@ const BigChart = ({
                     ? toggleChart("Заказы")
                     : setActiveChartSingle("Заказы")
                 }
-                className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
                   getCurrentActiveCharts().includes("Заказы")
                     ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                     : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
@@ -914,102 +1028,25 @@ const BigChart = ({
             </div>
           )}
         {!collapsed && location.pathname.includes("/rnp") && (
-          <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full flex-wrap">
+          <div className="max-[500px]:w-full flex gap-[12px] max-sm:gap-[7px] flex-wrap items-center">
             <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Заказы, шт")
-                  : setActiveChartSingle("Заказы, шт")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Заказы, шт")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border cursor-pointer`}
+              onClick={() => setIsMetricSettingsOpen(true)}
+              className="max-[500px]:w-full px-3 py-[6px] h-[36px] flex justify-center items-center text-[12px] bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8] hover:bg-[#3F6BE8] hover:text-white rounded-[8px] border cursor-pointer"
+              title="Настройка метрик"
             >
-              Заказы, шт
-            </button>
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Средняя цена, ₽")
-                  : setActiveChartSingle("Средняя цена, ₽")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Средняя цена, ₽")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border cursor-pointer`}
-            >
-              Средняя цена, ₽
-            </button>
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Добавления в корзину")
-                  : setActiveChartSingle("Добавления в корзину")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Добавления в корзину")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border cursor-pointer`}
-            >
-              Добавления в корзину
-            </button>
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Переходы в карточку")
-                  : setActiveChartSingle("Переходы в карточку")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Переходы в карточку")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border cursor-pointer`}
-            >
-              Переходы в карточку
-            </button>
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Расходы на рекламу, ₽")
-                  : setActiveChartSingle("Расходы на рекламу, ₽")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Расходы на рекламу, ₽")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border cursor-pointer`}
-            >
-              Расходы на рекламу, ₽
-            </button>
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Чистая прибыль, ₽")
-                  : setActiveChartSingle("Чистая прибыль, ₽")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Чистая прибыль, ₽")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border cursor-pointer`}
-            >
-              Чистая прибыль, ₽
+              Настройка метрик
             </button>
           </div>
         )}
         {!collapsed && location.pathname.includes("/advertising") && (
-          <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
+          <div className="flex gap-[12px] max-sm:gap-[7px] max-[500px]:w-full">
             <button
               onClick={() =>
                 allowMultipleMetrics
                   ? toggleChart("Реклама")
                   : setActiveChartSingle("Реклама")
               }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
                 getCurrentActiveCharts().includes("Реклама")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
@@ -1023,7 +1060,7 @@ const BigChart = ({
                   ? toggleChart("ДРР")
                   : setActiveChartSingle("ДРР")
               }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
                 getCurrentActiveCharts().includes("ДРР")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
@@ -1072,6 +1109,16 @@ const BigChart = ({
             />
           )}
         </div>
+      )}
+      {/* Модальное окно настроек метрик для страницы РНП */}
+      {location.pathname.includes("/rnp") && (
+        <MetricSettings
+          isOpen={isMetricSettingsOpen}
+          onClose={() => setIsMetricSettingsOpen(false)}
+          metrics={rnpMetrics}
+          onMetricSettingsChange={handleMetricSettingsChange}
+          initialSettings={metricSettings}
+        />
       )}
     </div>
   );

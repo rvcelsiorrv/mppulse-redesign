@@ -106,7 +106,7 @@ const Home = () => {
                     ? setIsBigChartCollapsed(!isBigChartCollapsed)
                     : setIsChartsCollapsed(!isChartsCollapsed)
                 }
-                allowMultipleMetrics={true}
+                allowMultipleMetrics={false}
               />
             </div>
             {/* gap-6 max-[768px]:gap-[42px] min-[360px]:flex min-[360px]:flex-col min-[768px]:flex-row min-[1600px]:hidden */}

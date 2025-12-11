@@ -328,7 +328,7 @@ const ActivityChart = ({
     <div
       className={`relative flex flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] relative ${
         collapsed
-          ? "min-[1400px]:py-[22px] min-[640px]:py-[20px] py-[13px] px-5 items-start min-[1400px]:items-center"
+          ? "py-[21px] px-5 items-start min-[1400px]:items-center"
           : "xl:pt-[20px] md:pt-[15px] pt-[13px] items-center min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"
       }`}
     >

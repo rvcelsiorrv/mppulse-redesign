@@ -612,7 +612,7 @@ const BigChart = ({
       <div
         className={`flex justify-between px-5 items-center max-sm:flex-wrap max-sm:gap-y-[14px] max-sm:justify-center w-full ${
           collapsed
-            ? "py-5 max-sm:py-[12px] max-sm:justify-start"
+            ? "py-5 max-sm:justify-start"
             : "pt-5 max-sm:pt-[12px] max-sm:justify-center"
         } ${
           collapsed

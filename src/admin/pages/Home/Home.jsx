@@ -9,19 +9,57 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useDateRange } from "../../providers/DateRangeContext";
 import { useArticles } from "../../providers/ArticlesContext";
+import {
+  getCollapseState,
+  setCollapseState,
+  COLLAPSE_KEYS,
+} from "../../utils/collapseState";
 
 const Home = () => {
   const [_, width] = useViewport();
   const [articles, setArticles] = useState([]);
   const { selectedArticles, setSelectedArticles } = useArticles();
   const { dateRange } = useDateRange();
-  const [isChartsCollapsed, setIsChartsCollapsed] = useState(false);
-  const [isBigChartCollapsed, setIsBigChartCollapsed] = useState(false);
-  const [isActivityChartCollapsed, setIsActivityChartCollapsed] =
-    useState(false);
+
+  // Загружаем состояние из localStorage при монтировании
+  const [isChartsCollapsed, setIsChartsCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.DASHBOARD_BIGCHART, false)
+  );
+  const [isBigChartCollapsed, setIsBigChartCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.DASHBOARD_BIGCHART, false)
+  );
+  const [isActivityChartCollapsed, setIsActivityChartCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.DASHBOARD_ACTIVITYCHART, false)
+  );
 
   // Определяем, когда графики отображаются в столбик (на экранах меньше 1400px)
   const isVerticalLayout = width < 1400;
+
+  // Сохраняем состояние в localStorage при изменении
+  useEffect(() => {
+    if (!isVerticalLayout) {
+      setCollapseState(COLLAPSE_KEYS.DASHBOARD_BIGCHART, isChartsCollapsed);
+      setCollapseState(
+        COLLAPSE_KEYS.DASHBOARD_ACTIVITYCHART,
+        isChartsCollapsed
+      );
+    }
+  }, [isChartsCollapsed, isVerticalLayout]);
+
+  useEffect(() => {
+    if (isVerticalLayout) {
+      setCollapseState(COLLAPSE_KEYS.DASHBOARD_BIGCHART, isBigChartCollapsed);
+    }
+  }, [isBigChartCollapsed, isVerticalLayout]);
+
+  useEffect(() => {
+    if (isVerticalLayout) {
+      setCollapseState(
+        COLLAPSE_KEYS.DASHBOARD_ACTIVITYCHART,
+        isActivityChartCollapsed
+      );
+    }
+  }, [isActivityChartCollapsed, isVerticalLayout]);
 
   return (
     <main className="w-full h-full flex justify-center items-center bg-[#E9EEF5] overflow-x-hidden">

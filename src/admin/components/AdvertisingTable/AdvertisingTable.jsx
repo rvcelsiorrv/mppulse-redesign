@@ -9,6 +9,11 @@ import { ShopContext } from "../../providers/ShopContext";
 import axios from "axios";
 import { useMediaQuery } from "react-responsive";
 import { Tooltip } from "antd";
+import {
+  getCollapseState,
+  setCollapseState,
+  COLLAPSE_KEYS,
+} from "../../utils/collapseState";
 
 const formatLocaleNumber = (value, { defaultValue = 0, options } = {}) => {
   const resolvedValue = value ?? defaultValue;
@@ -36,7 +41,14 @@ const AdvertisingTable = ({
   const [useMockData, setUseMockData] = useState(false);
   const [columnsOrder, setColumnsOrder] = useState([]);
   const [tooltips, setTooltips] = useState({});
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.ADVERTISING_TABLE, false)
+  );
+
+  // Сохраняем состояние в localStorage при изменении
+  useEffect(() => {
+    setCollapseState(COLLAPSE_KEYS.ADVERTISING_TABLE, isCollapsed);
+  }, [isCollapsed]);
 
   const { selectedShop } = useContext(ShopContext);
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");

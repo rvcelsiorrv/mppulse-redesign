@@ -19,6 +19,11 @@ import { useDateRange } from "../../providers/DateRangeContext";
 import { useArticles } from "../../providers/ArticlesContext";
 import { showMessage } from "../../utils/notify.js";
 import { useViewport } from "../../hooks/use-viewport";
+import {
+  getCollapseState,
+  setCollapseState,
+  COLLAPSE_KEYS,
+} from "../../utils/collapseState";
 
 export const AdvertisingPage = () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -28,13 +33,45 @@ export const AdvertisingPage = () => {
   const { selectedArticles } = useArticles();
   const [_, width] = useViewport();
 
-  const [isChartsCollapsed, setIsChartsCollapsed] = useState(false);
-  const [isBigChartCollapsed, setIsBigChartCollapsed] = useState(false);
-  const [isActivityChartCollapsed, setIsActivityChartCollapsed] =
-    useState(false);
+  // Загружаем состояние из localStorage при монтировании
+  const [isChartsCollapsed, setIsChartsCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.ADVERTISING_BIGCHART, false)
+  );
+  const [isBigChartCollapsed, setIsBigChartCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.ADVERTISING_BIGCHART, false)
+  );
+  const [isActivityChartCollapsed, setIsActivityChartCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.ADVERTISING_ACTIVITYCHART, false)
+  );
 
   // Определяем, когда графики отображаются в столбик (на экранах меньше 1400px)
   const isVerticalLayout = width < 1400;
+
+  // Сохраняем состояние в localStorage при изменении
+  useEffect(() => {
+    if (!isVerticalLayout) {
+      setCollapseState(COLLAPSE_KEYS.ADVERTISING_BIGCHART, isChartsCollapsed);
+      setCollapseState(
+        COLLAPSE_KEYS.ADVERTISING_ACTIVITYCHART,
+        isChartsCollapsed
+      );
+    }
+  }, [isChartsCollapsed, isVerticalLayout]);
+
+  useEffect(() => {
+    if (isVerticalLayout) {
+      setCollapseState(COLLAPSE_KEYS.ADVERTISING_BIGCHART, isBigChartCollapsed);
+    }
+  }, [isBigChartCollapsed, isVerticalLayout]);
+
+  useEffect(() => {
+    if (isVerticalLayout) {
+      setCollapseState(
+        COLLAPSE_KEYS.ADVERTISING_ACTIVITYCHART,
+        isActivityChartCollapsed
+      );
+    }
+  }, [isActivityChartCollapsed, isVerticalLayout]);
 
   // Стабилизируем selectedArticles для предотвращения лишних запросов
   const stableSelectedArticles = useMemo(() => {

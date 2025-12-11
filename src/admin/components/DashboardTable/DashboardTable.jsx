@@ -8,6 +8,11 @@ import { getAbcColumnsSettings } from "../../api/getAbcColumnsSettings";
 import { showMessage } from "../../utils/notify.js";
 import Button from "../Button";
 import ColumnSettings from "../ColumnSettings/ColumnSettings";
+import {
+  getCollapseState,
+  setCollapseState,
+  COLLAPSE_KEYS,
+} from "../../utils/collapseState";
 
 const isNegativeValue = (value) => {
   return typeof value === "number" && value < 0;
@@ -59,7 +64,14 @@ export const DashboardTable = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [columnSettings, setColumnSettings] = useState({});
   const [serverAbcSettings, setServerAbcSettings] = useState(null);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() =>
+    getCollapseState(COLLAPSE_KEYS.DASHBOARD_TABLE, false)
+  );
+
+  // Сохраняем состояние в localStorage при изменении
+  useEffect(() => {
+    setCollapseState(COLLAPSE_KEYS.DASHBOARD_TABLE, isCollapsed);
+  }, [isCollapsed]);
   const [userId, setUserId] = useState(() => {
     try {
       const storedUserInfo = localStorage.getItem("userInfo");

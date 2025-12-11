@@ -326,19 +326,17 @@ const ActivityChart = ({
 
   return (
     <div
-      className={`relative flex items-center flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] relative ${
+      className={`relative flex flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] relative ${
         collapsed
-          ? "xl:py-[22px] md:py-[15px] py-[13px]"
-          : "xl:pt-[20px] md:pt-[15px] pt-[13px] min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"
+          ? "min-[1400px]:py-[22px] min-[640px]:py-[20px] py-[13px] px-5 items-start min-[1400px]:items-center"
+          : "xl:pt-[20px] md:pt-[15px] pt-[13px] items-center min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"
       }`}
     >
       <div className="flex items-center justify-center gap-2">
         {onToggleCollapse && (
           <button
             onClick={onToggleCollapse}
-            className={`min-[640px]:absolute ${
-              collapsed ? "min-[640px]:top-[20px]" : "min-[640px]:top-[18px]"
-            } min-[640px]:left-5 p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center`}
+            className={`min-[1400px]:absolute min-[1400px]:left-5 min-[1400px]:top-5 p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center`}
             title={collapsed ? "Развернуть графики" : "Свернуть графики"}
           >
             <svg

@@ -366,7 +366,7 @@ export const RnpTable = ({ sku }) => {
 
   const handleSelectionChange = (selectedRows) => {};
   return (
-    <div className="mb-[80px]">
+    <div>
       <CardBody className="pb-5">
         <div className="flex items-center gap-2 mb-[15px]">
           <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px] ">

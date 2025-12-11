@@ -10,12 +10,27 @@ const BigChart = ({
   selectedArticle,
   collapsed = false,
   onToggleCollapse,
+  allowMultipleMetrics = false, // Флаг для включения новой логики с множественными метриками
 }) => {
+  // Определяем начальное значение в зависимости от режима
+  const getInitialChart = () => {
+    if (location.pathname.includes("/advertising")) {
+      return "Реклама";
+    } else if (location.pathname.includes("/rnp")) {
+      return "Заказы, шт";
+    }
+    return "Прибыль";
+  };
+
+  // Для нового режима используем массив, для старого - строку
+  const [activeCharts, setActiveCharts] = useState(
+    allowMultipleMetrics ? [getInitialChart()] : null
+  );
   const [activeChart, setActiveChart] = useState(
-    location.pathname.includes("/advertising") ? "Реклама" : "Прибыль"
+    allowMultipleMetrics ? null : getInitialChart()
   );
   const [_, width] = useViewport();
-  const [chartData, setChartData] = useState([]);
+  const [allChartData, setAllChartData] = useState({}); // Храним все данные метрик
   const [dates, setDates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -55,6 +70,13 @@ const BigChart = ({
     Заказы: "orders_sum",
     Реклама: "advert_sum",
     ДРР: "drr",
+    // Метрики для РНП (используют API /periods)
+    "Заказы, шт": "orders",
+    "Средняя цена, ₽": "avg_price",
+    "Добавления в корзину": "to_cart",
+    "Переходы в карточку": "opens",
+    "Расходы на рекламу, ₽": "advert_sum",
+    "Чистая прибыль, ₽": "net_profit",
   };
 
   // Маппинг единиц измерения для каждого типа графика
@@ -64,6 +86,13 @@ const BigChart = ({
     Заказы: "₽",
     Реклама: "₽",
     ДРР: "%",
+    // Метрики для РНП
+    "Заказы, шт": "шт",
+    "Средняя цена, ₽": "₽",
+    "Добавления в корзину": "",
+    "Переходы в карточку": "",
+    "Расходы на рекламу, ₽": "₽",
+    "Чистая прибыль, ₽": "₽",
   };
 
   // Маппинг названий графиков для каждого типа
@@ -73,6 +102,71 @@ const BigChart = ({
     Заказы: "Динамика заказов",
     Реклама: "Динамика рекламы",
     ДРР: "Динамика ДРР",
+    // Метрики для РНП
+    "Заказы, шт": "Динамика заказов",
+    "Средняя цена, ₽": "Динамика средней цены",
+    "Добавления в корзину": "Динамика добавлений в корзину",
+    "Переходы в карточку": "Динамика переходов в карточку",
+    "Расходы на рекламу, ₽": "Динамика расходов на рекламу",
+    "Чистая прибыль, ₽": "Динамика чистой прибыли",
+  };
+
+  // Маппинг цветов для каждого типа графика
+  const chartColorsMapping = {
+    Прибыль: "#36A2EB", // Синий
+    Продажи: "#4BC0C0", // Бирюзовый
+    Заказы: "#FFCE56", // Желтый
+    Реклама: "#FF6384", // Розовый
+    ДРР: "#9966FF", // Фиолетовый
+    // Метрики для РНП
+    "Заказы, шт": "#36A2EB", // Синий
+    "Средняя цена, ₽": "#4BC0C0", // Бирюзовый
+    "Добавления в корзину": "#FFCE56", // Желтый
+    "Переходы в карточку": "#FF6384", // Розовый
+    "Расходы на рекламу, ₽": "#9966FF", // Фиолетовый
+    "Чистая прибыль, ₽": "#36A2EB", // Синий
+  };
+
+  // Функция для переключения метрики (добавление/удаление) - только для нового режима
+  const toggleChart = (chartType) => {
+    if (!allowMultipleMetrics) return;
+    setActiveCharts((prev) => {
+      const currentCharts = prev || [];
+      if (currentCharts.includes(chartType)) {
+        // Если метрика уже активна, удаляем её (но оставляем хотя бы одну)
+        if (currentCharts.length > 1) {
+          return currentCharts.filter((type) => type !== chartType);
+        }
+        return currentCharts; // Не удаляем последнюю метрику
+      } else {
+        // Если метрика не активна, добавляем её
+        return [...currentCharts, chartType];
+      }
+    });
+  };
+
+  // Функция для переключения метрики (замена) - для старого режима
+  const setActiveChartSingle = (chartType) => {
+    if (allowMultipleMetrics) return;
+    setActiveChart(chartType);
+  };
+
+  // Получаем текущие активные метрики в зависимости от режима
+  const getCurrentActiveCharts = () => {
+    if (allowMultipleMetrics) {
+      return activeCharts || [];
+    } else {
+      return activeChart ? [activeChart] : [];
+    }
+  };
+
+  // Получаем цвет для метрики в зависимости от режима
+  const getChartColor = (chartType) => {
+    if (allowMultipleMetrics) {
+      return chartColorsMapping[chartType];
+    } else {
+      return "#36A2EB"; // Синий цвет для старого режима
+    }
   };
 
   // Функция для форматирования даты в формат dd.mm.yyyy
@@ -114,129 +208,250 @@ const BigChart = ({
       const token =
         localStorage.getItem("authToken") || localStorage.getItem("token");
 
-      // Проверяем localStorage для выбранных артикулов (fallback)
-      // Определяем ключ в зависимости от текущей страницы
-      const pageId = location.pathname.includes("/advertising")
-        ? "advertising"
-        : "dashboard";
-      const storageKey = `selectedArticles_${
-        selectedShop || "default"
-      }_${pageId}`;
-      const savedArticlesData = localStorage.getItem(storageKey);
-      let articlesFromLocalStorage = [];
+      // Определяем, на какой странице мы находимся
+      const isRnpPage = location.pathname.includes("/rnp");
+      const isAdvertisingPage = location.pathname.includes("/advertising");
 
-      if (savedArticlesData) {
-        try {
-          const parsed = JSON.parse(savedArticlesData);
-          // Поддерживаем старый формат (только массив значений)
-          if (Array.isArray(parsed)) {
-            articlesFromLocalStorage = parsed;
-          } else if (parsed.values) {
-            articlesFromLocalStorage = parsed.values || [];
-          }
-        } catch (e) {
-          console.error("Ошибка при парсинге данных из localStorage:", e);
-        }
-      }
+      let data;
+      let groupedData = {};
 
-      // Используем selectedArticle из параметров, если они есть, иначе берем из localStorage
-      let articlesToUse = undefined;
-      let dataSource = "none";
-      if (Array.isArray(selectedArticle) && selectedArticle.length > 0) {
-        articlesToUse = selectedArticle;
-        dataSource = "context";
-      } else if (
-        selectedArticle &&
-        selectedArticle !== "all" &&
-        !Array.isArray(selectedArticle)
-      ) {
-        articlesToUse = selectedArticle;
-        dataSource = "context";
-      } else if (articlesFromLocalStorage.length > 0) {
-        articlesToUse = articlesFromLocalStorage;
-        dataSource = "localStorage";
-      }
+      if (isRnpPage) {
+        // Для страницы РНП используем API /v1/rnp/period
+        const pageId = "rnp";
+        const storageKey = `selectedArticles_${
+          selectedShop || "default"
+        }_${pageId}`;
+        const savedArticlesData = localStorage.getItem(storageKey);
+        let articlesFromLocalStorage = [];
 
-      // Логируем информацию перед формированием запроса
-      const pageName = location.pathname.includes("/advertising")
-        ? "РЕКЛАМА"
-        : "ДАШБОРД";
-      console.log(`=== ${pageName}: BigChart - ПЕРЕД ЗАПРОСОМ ===`);
-      console.log("📊 Компонент: BigChart");
-      console.log(
-        "📥 Данные из параметров (selectedArticle):",
-        selectedArticle
-      );
-      console.log("💾 Данные из localStorage:", {
-        storageKey,
-        articlesFromLocalStorage,
-        rawData: savedArticlesData,
-      });
-      console.log("✅ Используемые артикулы (articlesToUse):", articlesToUse);
-      console.log("📍 Источник данных:", dataSource);
-
-      const url = `/api/v1/users/${userId}/wb/daily-reports`;
-
-      const baseParams = {
-        user_id: userId,
-        start_date: actualStartDate,
-        end_date: actualEndDate,
-        ...(selectedShop ? { shop_id: selectedShop } : {}),
-      };
-
-      let productParams = {};
-      if (Array.isArray(articlesToUse) && articlesToUse.length > 0) {
-        productParams = { products_ids: articlesToUse };
-      } else if (
-        articlesToUse &&
-        articlesToUse !== "all" &&
-        !Array.isArray(articlesToUse)
-      ) {
-        productParams = { products_ids: [articlesToUse] };
-      }
-
-      const requestParams = { ...baseParams, ...productParams };
-
-      console.log("🔧 Параметры запроса:", requestParams);
-      console.log("📤 URL запроса:", url);
-      console.log("==========================================");
-      // const requestParams = {
-      //   user_id: userId,
-      //   start_date: actualStartDate,
-      //   end_date: actualEndDate,
-      //   products_ids: selectedArticle,
-      // };
-      // if (selectedShop) {
-      //   requestParams.shop_id = selectedShop;
-      // }
-      // if (vendorCode) {
-      //   requestParams.vendor_code = vendorCode;
-      // }
-
-      const response = await axios.get(url, {
-        params: requestParams,
-        headers: {
-          Authorization: token,
-        },
-        paramsSerializer: (params) => {
-          const searchParams = new URLSearchParams();
-          Object.entries(params).forEach(([key, value]) => {
-            if (Array.isArray(value)) {
-              value.forEach((v) => searchParams.append(key, v));
-            } else if (value !== undefined && value !== null && value !== "") {
-              searchParams.append(key, value);
+        if (savedArticlesData) {
+          try {
+            const parsed = JSON.parse(savedArticlesData);
+            if (Array.isArray(parsed)) {
+              articlesFromLocalStorage = parsed;
+            } else if (parsed.values) {
+              articlesFromLocalStorage = parsed.values || [];
             }
+          } catch (e) {
+            console.error("Ошибка при парсинге данных из localStorage:", e);
+          }
+        }
+
+        const articlesToUse =
+          Array.isArray(selectedArticle) && selectedArticle.length > 0
+            ? selectedArticle
+            : articlesFromLocalStorage.length > 0
+            ? articlesFromLocalStorage
+            : undefined;
+
+        const baseUrl = `${import.meta.env.VITE_BASE_URL}/v1/rnp/period`;
+        const params = new URLSearchParams({ user_id: userId });
+        if (actualStartDate) params.append("start_date", actualStartDate);
+        if (actualEndDate) params.append("end_date", actualEndDate);
+        if (selectedShop) params.append("shop_id", selectedShop);
+        if (articlesToUse && articlesToUse.length > 0) {
+          articlesToUse.forEach((id) => params.append("product_ids", id));
+        }
+
+        const response = await axios.get(`${baseUrl}?${params.toString()}`, {
+          headers: {
+            Authorization: token,
+          },
+        });
+
+        data = response.data;
+
+        // Исключаем первый элемент массива (это переводы)
+        const dataWithoutTranslations =
+          Array.isArray(data) && data.length > 0 ? data.slice(1) : [];
+
+        // Обрабатываем структуру данных с объектами {value, ru}
+        dataWithoutTranslations.forEach((item) => {
+          const dateObj = item.date;
+          const date = dateObj?.value || dateObj;
+
+          // Пропускаем элемент "Общий итог"
+          if (date === "Общий итог" || !date || typeof date !== "string") {
+            return;
+          }
+
+          if (!groupedData[date]) {
+            groupedData[date] = {
+              date: date,
+              orders: 0,
+              avg_price: 0,
+              to_cart: 0,
+              opens: 0,
+              advert_sum: 0,
+              net_profit: 0,
+            };
+          }
+
+          // Извлекаем значения из объектов {value, ru}
+          const getValue = (field) => {
+            if (!item[field]) return 0;
+            if (
+              typeof item[field] === "object" &&
+              item[field].value !== undefined
+            ) {
+              return parseFloat(item[field].value) || 0;
+            }
+            return parseFloat(item[field]) || 0;
+          };
+
+          // Получаем значения для текущей записи
+          const newOrders = getValue("orders");
+          const newPrice = getValue("avg_price");
+          const newToCart = getValue("to_cart");
+          const newOpens = getValue("opens");
+          const newAdvertSum = getValue("advert_sum");
+          const newNetProfit = getValue("net_profit");
+
+          // Суммируем значения для метрик РНП
+          groupedData[date].orders += newOrders;
+          groupedData[date].to_cart += newToCart;
+          groupedData[date].opens += newOpens;
+          groupedData[date].advert_sum += newAdvertSum;
+          groupedData[date].net_profit += newNetProfit;
+
+          // Для средней цены вычисляем взвешенное среднее по количеству заказов
+          const currentOrders = groupedData[date].orders - newOrders; // Количество заказов до добавления текущей записи
+          const currentAvg = groupedData[date].avg_price || 0;
+
+          if (groupedData[date].orders > 0 && newOrders > 0) {
+            groupedData[date].avg_price =
+              Math.round(
+                ((currentAvg * currentOrders + newPrice * newOrders) /
+                  groupedData[date].orders) *
+                  100
+              ) / 100;
+          } else if (groupedData[date].orders === 0 && newPrice > 0) {
+            groupedData[date].avg_price = newPrice;
+          }
+        });
+      } else {
+        // Для других страниц используем стандартный API
+        const pageId = isAdvertisingPage ? "advertising" : "dashboard";
+        const storageKey = `selectedArticles_${
+          selectedShop || "default"
+        }_${pageId}`;
+        const savedArticlesData = localStorage.getItem(storageKey);
+        let articlesFromLocalStorage = [];
+
+        if (savedArticlesData) {
+          try {
+            const parsed = JSON.parse(savedArticlesData);
+            if (Array.isArray(parsed)) {
+              articlesFromLocalStorage = parsed;
+            } else if (parsed.values) {
+              articlesFromLocalStorage = parsed.values || [];
+            }
+          } catch (e) {
+            console.error("Ошибка при парсинге данных из localStorage:", e);
+          }
+        }
+
+        const articlesToUse =
+          Array.isArray(selectedArticle) && selectedArticle.length > 0
+            ? selectedArticle
+            : articlesFromLocalStorage.length > 0
+            ? articlesFromLocalStorage
+            : undefined;
+
+        const url = `/api/v1/users/${userId}/wb/daily-reports`;
+
+        const baseParams = {
+          user_id: userId,
+          start_date: actualStartDate,
+          end_date: actualEndDate,
+          ...(selectedShop ? { shop_id: selectedShop } : {}),
+        };
+
+        let productParams = {};
+        if (Array.isArray(articlesToUse) && articlesToUse.length > 0) {
+          productParams = { products_ids: articlesToUse };
+        } else if (
+          articlesToUse &&
+          articlesToUse !== "all" &&
+          !Array.isArray(articlesToUse)
+        ) {
+          productParams = { products_ids: [articlesToUse] };
+        }
+
+        const requestParams = { ...baseParams, ...productParams };
+
+        const response = await axios.get(url, {
+          params: requestParams,
+          headers: {
+            Authorization: token,
+          },
+          paramsSerializer: (params) => {
+            const searchParams = new URLSearchParams();
+            Object.entries(params).forEach(([key, value]) => {
+              if (Array.isArray(value)) {
+                value.forEach((v) => searchParams.append(key, v));
+              } else if (
+                value !== undefined &&
+                value !== null &&
+                value !== ""
+              ) {
+                searchParams.append(key, value);
+              }
+            });
+            return searchParams.toString();
+          },
+        });
+
+        data = response.data;
+
+        // Проверяем, если сервер вернул "No data"
+        if (data && typeof data === "object" && data.chart === "No data") {
+          setNoData(true);
+          setAllChartData({});
+          setDates([]);
+          return;
+        }
+
+        // Группируем данные по дате и суммируем значения
+        data.forEach((item) => {
+          const date = item.report_date;
+          if (!groupedData[date]) {
+            groupedData[date] = {
+              date: date,
+              clear_profit: 0,
+              total_sales: 0,
+              orders_sum: 0,
+              advert_sum: 0,
+              drr: 0,
+            };
+          }
+
+          // Суммируем значения для каждого типа
+          Object.keys(chartTypeMapping).forEach((chartType) => {
+            const key = chartTypeMapping[chartType];
+            // Пропускаем метрики РНП для других страниц
+            if (
+              [
+                "orders",
+                "avg_price",
+                "to_cart",
+                "opens",
+                "net_profit",
+              ].includes(key)
+            ) {
+              return;
+            }
+            const value = parseFloat(item[key]) || 0;
+            groupedData[date][key] =
+              Math.round((groupedData[date][key] + value) * 100) / 100;
           });
-          return searchParams.toString();
-        },
-      });
+        });
+      }
 
-      const data = response.data;
-
-      // Проверяем, если сервер вернул "No data"
-      if (data && typeof data === "object" && data.chart === "No data") {
+      // Проверяем наличие данных
+      if (!data || (Array.isArray(data) && data.length === 0)) {
         setNoData(true);
-        setChartData([]);
+        setAllChartData({});
         setDates([]);
         return;
       }
@@ -244,47 +459,28 @@ const BigChart = ({
       // Сбрасываем флаг отсутствия данных
       setNoData(false);
 
-      // Группируем данные по дате и суммируем значения
-      const groupedData = {};
-      data.forEach((item) => {
-        const date = item.report_date;
-        if (!groupedData[date]) {
-          groupedData[date] = {
-            date: date,
-            clear_profit: 0,
-            total_sales: 0,
-            orders_sum: 0,
-            advert_sum: 0,
-            drr: 0,
-          };
-        }
-
-        // Суммируем значения для каждого типа
-        Object.keys(chartTypeMapping).forEach((chartType) => {
-          const key = chartTypeMapping[chartType];
-          const value = parseFloat(item[key]) || 0;
-          groupedData[date][key] =
-            Math.round((groupedData[date][key] + value) * 100) / 100;
-        });
-      });
-
       // Сортируем данные по дате
       const sortedData = Object.values(groupedData).sort(
         (a, b) => new Date(a.date) - new Date(b.date)
       );
 
-      // Извлекаем даты и значения для текущего типа графика
+      // Извлекаем даты и значения для всех типов графиков
       // Фильтруем данные, чтобы убедиться, что все даты являются строками
       const validData = sortedData.filter(
         (item) => item.date && typeof item.date === "string"
       );
       const dates = validData.map((item) => String(item.date));
-      const values = validData.map(
-        (item) => item[chartTypeMapping[activeChart]]
-      );
+
+      // Сохраняем данные для всех метрик
+      const chartDataMap = {};
+      Object.keys(chartTypeMapping).forEach((chartType) => {
+        chartDataMap[chartType] = validData.map(
+          (item) => item[chartTypeMapping[chartType]]
+        );
+      });
 
       setDates(dates);
-      setChartData(values);
+      setAllChartData(chartDataMap);
     } catch (err) {
       setError(`Ошибка загрузки данных: ${err.message}`);
     } finally {
@@ -321,14 +517,7 @@ const BigChart = ({
         clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [
-    userId,
-    actualStartDate,
-    actualEndDate,
-    activeChart,
-    selectedShop,
-    selectedArticle,
-  ]);
+  }, [userId, actualStartDate, actualEndDate, selectedShop, selectedArticle]);
 
   // Создаем массив меток для оси X с помощью useMemo
   // Если дат больше 90, показываем только каждую 4-ю дату (начиная с первой)
@@ -408,17 +597,42 @@ const BigChart = ({
     },
     tooltip: {
       custom: function ({ series, seriesIndex, dataPointIndex, w }) {
-        const value = series[seriesIndex][dataPointIndex];
         // Получаем дату из массива dates по индексу точки
         const date = dates[dataPointIndex];
         const formattedDate = date || ""; // Используем дату как есть без форматирования
-        const unit = chartUnitsMapping[activeChart];
 
-        // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
-        const roundedValue = Math.floor(value);
-        const displayValue = roundedValue
-          .toString()
-          .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        const currentActiveCharts = getCurrentActiveCharts();
+
+        // Создаем строки для всех активных метрик
+        const metricRows = currentActiveCharts
+          .map((chartType, index) => {
+            const value = series[index][dataPointIndex];
+            const unit = chartUnitsMapping[chartType];
+            const color = allowMultipleMetrics
+              ? chartColorsMapping[chartType]
+              : "#36A2EB"; // Синий цвет для старого режима
+
+            // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
+            const roundedValue = Math.floor(value);
+            const displayValue = roundedValue
+              .toString()
+              .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+            return `
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: ${
+              index > 0 ? "4px" : "0"
+            };">
+              <div style="
+                width: 8px;
+                height: 8px;
+                background: ${color};
+                border-radius: 50%;
+              "></div>
+              <span>${chartType}: ${displayValue} ${unit}</span>
+            </div>
+          `;
+          })
+          .join("");
 
         return `
           <div style="
@@ -429,15 +643,7 @@ const BigChart = ({
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
           ">
             <div style="margin-bottom: 4px; font-weight: 500;">${formattedDate}</div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <div style="
-                width: 8px;
-                height: 8px;
-                background: #36A2EB;
-                border-radius: 50%;
-              "></div>
-              <span>${activeChart}: ${displayValue} ${unit}</span>
-            </div>
+            ${metricRows}
           </div>
         `;
       },
@@ -445,12 +651,16 @@ const BigChart = ({
     stroke: {
       curve: "smooth",
       width: 2,
-      colors: ["#36A2EB"],
+      colors: getCurrentActiveCharts().map((chartType) =>
+        getChartColor(chartType)
+      ),
     },
     markers: {
       size: 3,
-      colors: ["transparent"],
-      strokeColors: "#36A2EB",
+      colors: getCurrentActiveCharts().map(() => "transparent"),
+      strokeColors: getCurrentActiveCharts().map((chartType) =>
+        getChartColor(chartType)
+      ),
       strokeWidth: 3,
       hover: {
         size: 4,
@@ -538,7 +748,9 @@ const BigChart = ({
         bottom: gridBottomPadding, // Динамический padding в зависимости от количества дат
       },
     },
-    colors: ["#36A2EB"],
+    colors: getCurrentActiveCharts().map((chartType) =>
+      getChartColor(chartType)
+    ),
     responsive: [
       {
         breakpoint: 640,
@@ -594,12 +806,10 @@ const BigChart = ({
     ],
   };
 
-  const series = [
-    {
-      name: activeChart,
-      data: chartData,
-    },
-  ];
+  const series = getCurrentActiveCharts().map((chartType) => ({
+    name: chartType,
+    data: allChartData[chartType] || [],
+  }));
   // max-w-[1020px] max-lg:max-w-[672px] max-sm:max-w-[350px] max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]
   return (
     <div
@@ -648,49 +858,159 @@ const BigChart = ({
             </button>
           )}
           <span className="text-[14px] font-bold">
-            {chartTitleMapping[activeChart]}
+            {allowMultipleMetrics
+              ? getCurrentActiveCharts().length === 1
+                ? chartTitleMapping[getCurrentActiveCharts()[0]]
+                : "Динамика метрик"
+              : chartTitleMapping[activeChart]}
           </span>
         </div>
-        {!collapsed && !location.pathname.includes("/advertising") && (
-          <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
+        {!collapsed &&
+          !location.pathname.includes("/advertising") &&
+          !location.pathname.includes("/rnp") && (
+            <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
+              <button
+                onClick={() =>
+                  allowMultipleMetrics
+                    ? toggleChart("Прибыль")
+                    : setActiveChartSingle("Прибыль")
+                }
+                className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                  getCurrentActiveCharts().includes("Прибыль")
+                    ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                    : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+                } rounded-[8px] border  cursor-pointer`}
+              >
+                Прибыль
+              </button>
+              <button
+                onClick={() =>
+                  allowMultipleMetrics
+                    ? toggleChart("Продажи")
+                    : setActiveChartSingle("Продажи")
+                }
+                className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                  getCurrentActiveCharts().includes("Продажи")
+                    ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                    : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+                } rounded-[8px] border  cursor-pointer`}
+              >
+                Продажи
+              </button>
+              <button
+                onClick={() =>
+                  allowMultipleMetrics
+                    ? toggleChart("Заказы")
+                    : setActiveChartSingle("Заказы")
+                }
+                className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                  getCurrentActiveCharts().includes("Заказы")
+                    ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                    : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+                } rounded-[8px] border  cursor-pointer`}
+              >
+                Заказы
+              </button>
+            </div>
+          )}
+        {!collapsed && location.pathname.includes("/rnp") && (
+          <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full flex-wrap">
             <button
-              onClick={() => setActiveChart("Прибыль")}
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                activeChart === "Прибыль"
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Заказы, шт")
+                  : setActiveChartSingle("Заказы, шт")
+              }
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                getCurrentActiveCharts().includes("Заказы, шт")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border  cursor-pointer`}
+              } rounded-[8px] border cursor-pointer`}
             >
-              Прибыль
+              Заказы, шт
             </button>
             <button
-              onClick={() => setActiveChart("Продажи")}
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                activeChart === "Продажи"
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Средняя цена, ₽")
+                  : setActiveChartSingle("Средняя цена, ₽")
+              }
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                getCurrentActiveCharts().includes("Средняя цена, ₽")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border  cursor-pointer`}
+              } rounded-[8px] border cursor-pointer`}
             >
-              Продажи
+              Средняя цена, ₽
             </button>
             <button
-              onClick={() => setActiveChart("Заказы")}
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                activeChart === "Заказы"
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Добавления в корзину")
+                  : setActiveChartSingle("Добавления в корзину")
+              }
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                getCurrentActiveCharts().includes("Добавления в корзину")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border  cursor-pointer`}
+              } rounded-[8px] border cursor-pointer`}
             >
-              Заказы
+              Добавления в корзину
+            </button>
+            <button
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Переходы в карточку")
+                  : setActiveChartSingle("Переходы в карточку")
+              }
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                getCurrentActiveCharts().includes("Переходы в карточку")
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border cursor-pointer`}
+            >
+              Переходы в карточку
+            </button>
+            <button
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Расходы на рекламу, ₽")
+                  : setActiveChartSingle("Расходы на рекламу, ₽")
+              }
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                getCurrentActiveCharts().includes("Расходы на рекламу, ₽")
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border cursor-pointer`}
+            >
+              Расходы на рекламу, ₽
+            </button>
+            <button
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Чистая прибыль, ₽")
+                  : setActiveChartSingle("Чистая прибыль, ₽")
+              }
+              className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                getCurrentActiveCharts().includes("Чистая прибыль, ₽")
+                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+              } rounded-[8px] border cursor-pointer`}
+            >
+              Чистая прибыль, ₽
             </button>
           </div>
         )}
         {!collapsed && location.pathname.includes("/advertising") && (
           <div className="flex gap-[12px] max-sm:gap-[7px] max-[650px]:w-full">
             <button
-              onClick={() => setActiveChart("Реклама")}
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("Реклама")
+                  : setActiveChartSingle("Реклама")
+              }
               className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                activeChart === "Реклама"
+                getCurrentActiveCharts().includes("Реклама")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
               } rounded-[8px] border  cursor-pointer`}
@@ -698,9 +1018,13 @@ const BigChart = ({
               Реклама
             </button>
             <button
-              onClick={() => setActiveChart("ДРР")}
+              onClick={() =>
+                allowMultipleMetrics
+                  ? toggleChart("ДРР")
+                  : setActiveChartSingle("ДРР")
+              }
               className={`px-3 py-[6px] h-[36px] flex justify-center items-center max-sm:px-1 w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                activeChart === "ДРР"
+                getCurrentActiveCharts().includes("ДРР")
                   ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
                   : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
               } rounded-[8px] border  cursor-pointer`}

@@ -706,11 +706,12 @@ const BestTargetClustersTable = () => {
                 showSearch
                 arrow={false}
                 suffixIcon={null}
-                clearIcon={null}
+                allowClear
                 value={selectedCategories}
                 options={searchOptions}
                 onSearch={handleSearchChange}
                 onChange={handleCategoriesChange}
+                onClear={handleCategoriesChange}
                 placeholder="Поиск категорий..."
                 style={{ width: "100%" }}
                 filterOption={false}

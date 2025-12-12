@@ -4,6 +4,8 @@ import Chart from "react-apexcharts";
 import axios from "axios";
 import dayjs from "dayjs";
 import { Tooltip } from "antd";
+import Lottie from "lottie-react";
+import animationData from "../../assets/anims/anim170ms.json";
 
 const ActivityChart = ({
   activeTab,
@@ -19,6 +21,7 @@ const ActivityChart = ({
   const [cardData, setCardData] = useState([]);
   const [productsData, setProductsData] = useState([]);
   const [touchTooltipVisible, setTouchTooltipVisible] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Получаем userId из localStorage
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -33,6 +36,7 @@ const ActivityChart = ({
 
   useEffect(() => {
     const getCardData = async () => {
+      setLoading(true);
       try {
         const token =
           localStorage.getItem("authToken") || localStorage.getItem("token");
@@ -91,6 +95,8 @@ const ActivityChart = ({
           );
           existingTooltips.forEach((tooltip) => tooltip.remove());
         }, 50);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -297,6 +303,35 @@ const ActivityChart = ({
 
   const currentProduct = isHover ? productsData[hoveredIndex] : null;
 
+  // Показываем состояние загрузки
+  if (loading) {
+    return (
+      <div
+        className={`flex items-center flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] ${
+          collapsed
+            ? "xl:py-[20px] md:py-[15px] py-[13px]"
+            : "xl:pt-[20px] md:pt-[15px] pt-[13px] min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"
+        }`}
+      >
+        <h2 className="text-[#1F2A44] text-[14px] leading-[20px] font-[700] text-center tracking-[0.1px]">
+          {chartTitle}
+        </h2>
+        {!collapsed && (
+          <div className="flex-1 flex flex-col items-center justify-center gap-2">
+            <Lottie
+              animationData={animationData}
+              loop={true}
+              style={{ width: 50, height: 50 }}
+            />
+            <p className="text-[#6C7A99] text-[14px] font-[400] text-center">
+              Загрузка данных...
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // Если данных нет, показываем сообщение
   if (productsData.length === 0) {
     return (
@@ -326,7 +361,7 @@ const ActivityChart = ({
 
   return (
     <div
-      className={`relative flex flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] relative ${
+      className={`relative flex flex-col bg-white rounded-[16px] shadow-[0px_4px_14px_0px_#3F6BE826] min-w-[324px] ${
         collapsed
           ? "py-[21px] px-5 items-start min-[1400px]:items-center"
           : "xl:pt-[20px] md:pt-[15px] pt-[13px] items-center min-[1500px]:h-[100%] max-[1400px]:h-[553px] md:h-[553px] xl:pb-[31px] md:pb-[31px] pb-[31px]"

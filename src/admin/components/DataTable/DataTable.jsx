@@ -4,6 +4,8 @@ import "./DataTable.css";
 import Button from "../Button";
 import { useMediaQuery } from "react-responsive";
 import { Tooltip } from "antd";
+import Lottie from "lottie-react";
+import animationData from "../../assets/anims/anim170ms.json";
 // Функция для определения мобильного устройства
 const isMobileDevice = () => {
   return (
@@ -1309,7 +1311,16 @@ const DataTable = ({
 
           {/* Overlay для состояния загрузки */}
           {loading && (
-            <div className="data-table-empty-overlay">Загрузка данных...</div>
+            <div className="data-table-empty-overlay">
+              <div className="flex flex-col items-center justify-center gap-2">
+                <Lottie
+                  animationData={animationData}
+                  loop={true}
+                  style={{ width: 50, height: 50 }}
+                />
+                <div className="text-[#6C7A99]">Загрузка данных...</div>
+              </div>
+            </div>
           )}
 
           {/* Overlay для пустого состояния */}

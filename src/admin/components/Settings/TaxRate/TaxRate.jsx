@@ -10,6 +10,8 @@ import { deleteTax } from "./deleteTax";
 import { ShopContext } from "../../../providers/ShopContext";
 import { showMessage } from "../../../utils/notify";
 import InstructionButton from "../../InstructionButton/InstructionButton";
+import Lottie from "lottie-react";
+import animationData from "../../../assets/anims/anim170ms.json";
 
 // Функция для получения месяцев по кварталу и позиции
 const getMonthForQuarter = (quarter, position) => {
@@ -41,6 +43,7 @@ export const TaxRate = () => {
   const userId = userInfo.id;
   const currentYear = String(new Date().getFullYear());
   const [year, setYear] = useState(currentYear);
+  const [loading, setLoading] = useState(true);
 
   const { selectedShop } = useContext(ShopContext);
 
@@ -73,6 +76,7 @@ export const TaxRate = () => {
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
       try {
         const apiData = await getTax(userId, year, selectedShop);
         const monthRates = apiData.reduce((acc, item) => {
@@ -111,6 +115,8 @@ export const TaxRate = () => {
           error.message ||
           "Ошибка при загрузке данных";
         showMessage("error", errorMessage);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -544,14 +550,28 @@ export const TaxRate = () => {
             style={{ height: "36px" }}
           />
         </div>
-        <div className="">
-          <DataTable
-            data={tableData}
-            columns={columns}
-            className=""
-            height="316px"
-          />
-        </div>
+        {loading ? (
+          <div
+            className="flex flex-col items-center justify-center gap-2"
+            style={{ height: "316px" }}
+          >
+            <Lottie
+              animationData={animationData}
+              loop={true}
+              style={{ width: 50, height: 50 }}
+            />
+            <div className="text-[#6C7A99]">Загрузка данных...</div>
+          </div>
+        ) : (
+          <div className="">
+            <DataTable
+              data={tableData}
+              columns={columns}
+              className=""
+              height="316px"
+            />
+          </div>
+        )}
       </CardBody>
     </div>
   );

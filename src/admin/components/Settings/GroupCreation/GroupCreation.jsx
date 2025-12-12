@@ -17,6 +17,8 @@ import axios from "axios";
 import { showMessage } from "../../../utils/notify";
 import { ShopContext } from "../../../providers/ShopContext";
 import InstructionButton from "../../InstructionButton/InstructionButton";
+import Lottie from "lottie-react";
+import animationData from "../../../assets/anims/anim170ms.json";
 
 const groupTableData = [];
 const articlesTableData = [
@@ -96,6 +98,7 @@ export const GroupCreation = () => {
   const { selectedShop } = useContext(ShopContext);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [groupIdToDelete, setGroupIdToDelete] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // Helper to extract user id from localStorage.userInfo
   const getUserIdFromStorage = () => {
@@ -113,8 +116,12 @@ export const GroupCreation = () => {
   useEffect(() => {
     const fetchGroups = async () => {
       const userId = getUserIdFromStorage();
-      if (!userId) return;
+      if (!userId) {
+        setLoading(false);
+        return;
+      }
 
+      setLoading(true);
       const token =
         localStorage.getItem("authToken") ||
         localStorage.getItem("token") ||
@@ -137,7 +144,10 @@ export const GroupCreation = () => {
           setGroups(resp.data);
         } else {
         }
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchGroups();
@@ -420,10 +430,20 @@ export const GroupCreation = () => {
   return (
     <CardBody
       className={`flex flex-col ${
-        groups.length === 0 && "h-[515px] justify-center items-center pt-0"
+        (groups.length === 0 || loading) &&
+        "h-[515px] justify-center items-center pt-0"
       }`}
     >
-      {groups.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center gap-2">
+          <Lottie
+            animationData={animationData}
+            loop={true}
+            style={{ width: 50, height: 50 }}
+          />
+          <div className="text-[#6C7A99]">Загрузка данных...</div>
+        </div>
+      ) : groups.length === 0 ? (
         <div className="flex flex-col gap-5 max-w-[275px] sm:max-w-[346px]">
           <div className="flex flex-col gap-2.5 text-center">
             <h2 className="text-[14px] text-[#1F2A44] font-bold leading-[20.3px]">

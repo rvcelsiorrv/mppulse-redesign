@@ -18,6 +18,8 @@ import { SearchInput } from "../../SearchInput";
 import Button from "../../Button";
 import plus from "../../../assets/ic_baseline-plus.svg";
 import { showMessage } from "../../../utils/notify";
+import Lottie from "lottie-react";
+import animationData from "../../../assets/anims/anim170ms.json";
 
 export const VerticalTableOperating = ({
   onSort,
@@ -970,8 +972,13 @@ export const VerticalTableOperating = ({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        Загрузка данных...
+      <div className="flex flex-col items-center justify-center p-8 gap-2">
+        <Lottie
+          animationData={animationData}
+          loop={true}
+          style={{ width: 50, height: 50 }}
+        />
+        <div className="text-[#6C7A99]">Загрузка данных...</div>
       </div>
     );
   }

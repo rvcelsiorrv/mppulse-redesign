@@ -8,6 +8,7 @@ import { showMessage } from "../../utils/notify";
 import { useOnboarding } from "../../hooks/use-onboarding";
 import { profileSteps } from "../../config/steps";
 import { waitForElement } from "../../utils/wait";
+import Loading from "../Loading/Loading";
 
 export const UserDataForm = () => {
   const { start: startOnboarding } = useOnboarding(
@@ -16,6 +17,7 @@ export const UserDataForm = () => {
   );
 
   const [isLinked, setIsLinked] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -68,6 +70,7 @@ export const UserDataForm = () => {
   });
 
   const fetchProfile = useCallback(async () => {
+    setLoading(true);
     try {
       const token = localStorage.getItem("authToken");
       const response = await axios.get(
@@ -104,7 +107,10 @@ export const UserDataForm = () => {
       };
       setInitialData(newInitialData);
       initialDataRef.current = newInitialData;
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -470,6 +476,11 @@ export const UserDataForm = () => {
       });
     };
   }, []);
+
+  if (loading) {
+    return <Loading text={"Загрузка профиля..."} />;
+  }
+
   return (
     <CardBody>
       <div className="flex flex-col gap-6">

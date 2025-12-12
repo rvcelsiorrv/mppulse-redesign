@@ -6,6 +6,8 @@ import { useViewport } from "../../hooks/use-viewport";
 import { useMediaQuery } from "react-responsive";
 import axios from "axios";
 import MetricSettings from "../MetricSettings/MetricSettings";
+import Lottie from "lottie-react";
+import animationData from "../../assets/anims/anim170ms.json";
 
 const BigChart = ({
   startDate,
@@ -1355,9 +1357,14 @@ const BigChart = ({
         >
           {loading ? (
             <div
-              className="flex items-center justify-center"
+              className="flex flex-col items-center justify-center gap-2"
               style={{ height: chartHeight }}
             >
+              <Lottie
+                animationData={animationData}
+                loop={true}
+                style={{ width: 50, height: 50 }}
+              />
               <div className="text-[#6C7A99]">Загрузка данных...</div>
             </div>
           ) : error ? (

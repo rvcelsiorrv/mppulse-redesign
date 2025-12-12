@@ -16,11 +16,14 @@ import CostPriceExcelImportWrapper from "./CostPriceExcelImportWrapper.jsx";
 import { showMessage } from "../../../utils/notify.js";
 import { Tooltip } from "antd";
 import InstructionButton from "../../InstructionButton/InstructionButton.jsx";
+import Lottie from "lottie-react";
+import animationData from "../../../assets/anims/anim170ms.json";
 
 export const CostPrice = () => {
   const isDesktop = !/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const [isImportOpen, setImportOpen] = useState(false);
   const [dataCostData, setCostData] = useState([]);
+  const [loading, setLoading] = useState(true);
   const { selectedShop } = useContext(ShopContext);
 
   // Состояния для фильтров
@@ -149,12 +152,14 @@ export const CostPrice = () => {
     }
 
     const makeRequest = async () => {
+      setLoading(true);
       try {
         const userInfo = JSON.parse(localStorage.getItem("userInfo"));
         const userID = userInfo?.id;
         const shopID = selectedShop;
 
         if (!shopID) {
+          setLoading(false);
           return;
         }
 
@@ -240,7 +245,10 @@ export const CostPrice = () => {
         }
 
         setCostData(items);
-      } catch (error) {}
+      } catch (error) {
+      } finally {
+        setLoading(false);
+      }
     };
 
     makeRequest();
@@ -719,7 +727,16 @@ export const CostPrice = () => {
           )}
         </div>
         <div className="space-y-4 w-full">
-          {dataCostData.length === 0 ? (
+          {loading ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-8">
+              <Lottie
+                animationData={animationData}
+                loop={true}
+                style={{ width: 50, height: 50 }}
+              />
+              <div className="text-[#6C7A99]">Загрузка данных...</div>
+            </div>
+          ) : dataCostData.length === 0 ? (
             <p className="text-[#6C7A99] text-[16px] text-center">Данных нет</p>
           ) : (
             dataCostData.map((item, index) => {

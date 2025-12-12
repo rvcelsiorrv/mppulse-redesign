@@ -235,15 +235,15 @@ export const ArticlesTable = ({ startDate, endDate }) => {
     photo: "Фото",
     vendor_code: "Артикул",
     sku: "Артикул WB",
-    sell_sum: "Продажи Р",
+    sell_sum: "Продажи ₽",
     sell_qty: "Продажи шт",
     revenue_share: "Доля выручки %",
-    clear_profit: "Прибыль Р",
+    clear_profit: "Прибыль ₽",
     profit_share: "Доля прибыли %",
     profit_per_unit: "Прибыль на 1 шт",
     logistic_per_unit: "Логистика на 1 шт",
     sell_per_unit: "Ср цена продажи",
-    orders_sum: "Заказы Р",
+    orders_sum: "Заказы ₽",
     orders_qty: "Заказы шт",
     advert_sum: "Расход на рекламу",
     drr: "ДРР %",
@@ -362,7 +362,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
   const getColumnClassName = (key) => {
     switch (key) {
       case "photo":
-        return "text-center min-w-[80px] !px-6 !h-[49.38px]";
+        return "text-center !w-[80px] !min-w-[80px] !max-w-[80px] !px-6 !h-[49.38px]";
       case "sku":
       case "vendor_code":
         return "text-left min-w-[120px] !px-4 !h-[49.38px]";

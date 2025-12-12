@@ -24,6 +24,7 @@ import {
   setCollapseState,
   COLLAPSE_KEYS,
 } from "../../utils/collapseState";
+import BestTargetClustersTable from "../../components/BestTargetClustersTable/BestTargetClustersTable";
 
 export const AdvertisingPage = () => {
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
@@ -179,7 +180,7 @@ export const AdvertisingPage = () => {
   }, []);
 
   return (
-    <main className="flex flex-col mx-auto gap-5 max-w-[1369px] max-2xl:px-[48px] max-sm:px-[20px] pt-[18px]">
+    <main className="flex flex-col mx-auto gap-5 max-w-[1369px] max-2xl:px-[48px] max-sm:px-[20px] pt-[18px] pb-[80px]">
       {/* <div className="w-full flex items-center gap-[12px] mt-[19px]">
         <div>
           <p className="text-[14px] text-[#1F2A44] leading-[20px]">
@@ -257,6 +258,7 @@ export const AdvertisingPage = () => {
         loading={loading}
         error={error}
       />
+      {/* <BestTargetClustersTable /> */}
     </main>
   );
 };

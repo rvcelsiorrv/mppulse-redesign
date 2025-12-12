@@ -1,0 +1,15 @@
+/* Убираем hover эффект для селекта категорий */
+.best-target-clusters-select .ant-select-selector:hover {
+  border-color: #d9d9d9 !important;
+  background-color: #ffffff !important;
+}
+
+.best-target-clusters-select.ant-select-focused .ant-select-selector {
+  border-color: #d9d9d9 !important;
+  box-shadow: none !important;
+}
+
+.best-target-clusters-select .ant-select-selector {
+  border-color: #d9d9d9 !important;
+}
+

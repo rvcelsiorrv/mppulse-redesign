@@ -901,6 +901,7 @@ const DataTable = ({
               onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
               className="pagination-select !w-[47px] !h-[22px] !text-[13px] !text-[#6C7A99] !m-0 !p-0 !leading-[15px]"
             >
+              {/* <option value={5}>5</option> */}
               <option value={10}>10</option>
               <option value={25}>25</option>
               <option value={50}>50</option>

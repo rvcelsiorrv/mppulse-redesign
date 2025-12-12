@@ -43,4 +43,5 @@ export const COLLAPSE_KEYS = {
   ADVERTISING_BIGCHART: "advertising-bigchart",
   ADVERTISING_ACTIVITYCHART: "advertising-activitychart",
   ADVERTISING_TABLE: "advertising-table",
+  BEST_TARGET_CLUSTERS_TABLE: "best-target-clusters-table",
 };

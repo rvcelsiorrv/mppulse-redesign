@@ -285,7 +285,7 @@ const LoginForm = () => {
             )}
           </button>
           <TgButton />
-          {/* <button
+          <button
             onClick={handleTestAuth}
             style={{
               display: "flex",
@@ -302,7 +302,7 @@ const LoginForm = () => {
             }}
           >
             Тестовая авторизация
-          </button> */}
+          </button>
           <p className="text-[14px] text-[#6C7A99] leading-[15px]">
             Нет аккаунта?{" "}
             <Link

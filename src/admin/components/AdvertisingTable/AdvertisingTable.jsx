@@ -612,7 +612,7 @@ const AdvertisingTable = ({
   };
 
   return (
-    <div className="mb-[80px]">
+    <div>
       <CardBody className="pb-5">
         <div
           className={`flex max-[470px]:flex-col max-[470px]:items-start max-[470px]:gap-2 items-center justify-between ${

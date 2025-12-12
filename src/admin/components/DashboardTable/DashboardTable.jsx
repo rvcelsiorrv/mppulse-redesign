@@ -461,6 +461,26 @@ export const DashboardTable = ({
     }
   };
 
+  // Настройки закрепления столбцов (объединяем существующую логику с настройками из модального окна)
+  const mergedColumnSettings = useMemo(() => {
+    // Если включено закрепление через кнопку, применяем его
+    if (isPinningEnabled) {
+      return {
+        ...columnSettings,
+        photo: {
+          visible: columnSettings.photo?.visible !== false,
+          pinned: true,
+        },
+        vendor_code: {
+          visible: columnSettings.vendor_code?.visible !== false,
+          pinned: true,
+        },
+      };
+    }
+    // Иначе используем настройки из модального окна
+    return columnSettings;
+  }, [isPinningEnabled, columnSettings]);
+
   // Динамическая генерация колонок на основе данных с сервера
   const columns = useMemo(() => {
     if (!tableData || tableData.length === 0) {
@@ -494,8 +514,22 @@ export const DashboardTable = ({
     const missingKeys = allKeys.filter((key) => !columnKeys.includes(key));
     columnKeys = [...columnKeys, ...missingKeys];
 
+    // Фильтруем столбцы по видимости из настроек
+    // Если visibility[key] === false, столбец скрыт
+    // Временно скрываем столбец "Оборачиваемость" (turnover)
+    const visibleColumns = columnKeys.filter((key) => {
+      // Временно скрываем столбец turnover
+      if (key === "turnover") {
+        return false;
+      }
+      const setting = mergedColumnSettings[key];
+      // Если настройка есть и visible === false, столбец скрыт
+      // Если настройки нет, считаем столбец видимым по умолчанию
+      return setting === undefined || setting.visible !== false;
+    });
+
     // Генерируем столбцы в порядке из настроек /v1/users/settings/abc или fallback
-    return columnKeys.map((key) => ({
+    return visibleColumns.map((key) => ({
       key,
       title: (
         <div className="text-[12px] font-medium">
@@ -507,7 +541,7 @@ export const DashboardTable = ({
       render: getColumnRender(key),
       titleCentered: key === "photo",
     }));
-  }, [tableData, columnsOrder, fallbackColumnsOrder]);
+  }, [tableData, columnsOrder, fallbackColumnsOrder, mergedColumnSettings]);
 
   // Обработчик сортировки
   const handleSort = (columnKey, direction) => {
@@ -589,26 +623,6 @@ export const DashboardTable = ({
     }),
     [currentPage, itemsPerPage, totalItems, totalPages]
   );
-
-  // Настройки закрепления столбцов (объединяем существующую логику с настройками из модального окна)
-  const mergedColumnSettings = useMemo(() => {
-    // Если включено закрепление через кнопку, применяем его
-    if (isPinningEnabled) {
-      return {
-        ...columnSettings,
-        photo: {
-          visible: columnSettings.photo?.visible !== false,
-          pinned: true,
-        },
-        vendor_code: {
-          visible: columnSettings.vendor_code?.visible !== false,
-          pinned: true,
-        },
-      };
-    }
-    // Иначе используем настройки из модального окна
-    return columnSettings;
-  }, [isPinningEnabled, columnSettings]);
 
   // Обработчик переключения закрепления столбцов
   const handlePinningToggle = () => {

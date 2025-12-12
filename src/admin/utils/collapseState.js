@@ -39,6 +39,7 @@ export const COLLAPSE_KEYS = {
   DASHBOARD_BIGCHART: "dashboard-bigchart",
   DASHBOARD_ACTIVITYCHART: "dashboard-activitychart",
   DASHBOARD_TABLE: "dashboard-table",
+  DASHBOARD_ARTICLES_TABLE: "dashboard-articles-table",
   ADVERTISING_BIGCHART: "advertising-bigchart",
   ADVERTISING_ACTIVITYCHART: "advertising-activitychart",
   ADVERTISING_TABLE: "advertising-table",

@@ -4,6 +4,8 @@ import ActivityChart from "../../components/SmallChart/ActivityChart";
 import CardList from "../../components/CardList";
 import MultiSelectArticle from "../../components/MultiSelectArticle/MultiSelectArticle";
 import { DashboardTable } from "../../components/DashboardTable/DashboardTable";
+import { ArticlesTable } from "../../components/ArticlesTable/ArticlesTable";
+// import LottieAnimations from "../../components/LottieAnimations/LottieAnimations";
 import { useViewport } from "../../hooks/use-viewport";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -90,6 +92,7 @@ const Home = () => {
           startDate={dateRange[0]?.format("YYYY-MM-DD")}
           endDate={dateRange[1]?.format("YYYY-MM-DD")}
         />
+        {/* <LottieAnimations /> */}
         <div className="w-full max-w-[1369px] flex justify-center gap-6 max-[1400px]:w-full max-sm:w-full">
           <div className="w-full flex flex-col gap-6 min-w-0">
             {/* min-[360px]:w-[350px] min-[768px]:w-[672px] min-[1600px]:w-[1020px] */}
@@ -160,6 +163,12 @@ const Home = () => {
         </div>
         <div className="w-full min-w-0 mt-6">
           <DashboardTable
+            startDate={dateRange[0]?.format("YYYY-MM-DD")}
+            endDate={dateRange[1]?.format("YYYY-MM-DD")}
+          />
+        </div>
+        <div className="w-full min-w-0 mt-6">
+          <ArticlesTable
             startDate={dateRange[0]?.format("YYYY-MM-DD")}
             endDate={dateRange[1]?.format("YYYY-MM-DD")}
           />

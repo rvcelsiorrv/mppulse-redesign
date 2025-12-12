@@ -424,7 +424,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
       sortable: sortableColumns.includes(key),
       cellClassName: getColumnClassName(key),
       render: getColumnRender(key),
-      titleCentered: !["sku", "vendor_code"].includes(key),
+      titleCentered: false,
     }));
   }, []);
 

@@ -4,8 +4,10 @@ import { ShopContext } from "../../providers/ShopContext.jsx";
 import { CardBody } from "../CardBody/CardBody";
 import DataTable from "../DataTable/DataTable";
 import { ArticlesTableData } from "../../api/ArticlesTableData";
+import { getSkuColumnsSettings } from "../../api/getSkuColumnsSettings";
 import { showMessage } from "../../utils/notify.js";
 import Button from "../Button";
+import ColumnSettings from "../ColumnSettings/ColumnSettings";
 import {
   getCollapseState,
   setCollapseState,
@@ -46,8 +48,14 @@ export const ArticlesTable = ({ startDate, endDate }) => {
   const [allData, setAllData] = useState([]); // Все загруженные данные без сортировки
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [sortColumn, setSortColumn] = useState(null);
-  const [sortDirection, setSortDirection] = useState(null);
+  const [sortColumn, setSortColumn] = useState("sell_sum");
+  const [sortDirection, setSortDirection] = useState("desc");
+  const [columnsOrder, setColumnsOrder] = useState(null);
+  const [fallbackColumnsOrder, setFallbackColumnsOrder] = useState(null);
+  const [isPinningEnabled, setIsPinningEnabled] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [columnSettings, setColumnSettings] = useState({});
+  const [serverSkuSettings, setServerSkuSettings] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(() =>
     getCollapseState(COLLAPSE_KEYS.DASHBOARD_ARTICLES_TABLE, false)
   );
@@ -117,6 +125,11 @@ export const ArticlesTable = ({ startDate, endDate }) => {
           // Сохраняем все данные без сортировки
           // Сортировка будет применяться через useMemo
           setAllData(allItems);
+
+          // Сохраняем порядок столбцов из данных как fallback
+          if (allItems.length > 0) {
+            setFallbackColumnsOrder(Object.keys(allItems[0]));
+          }
         }
       } catch (error) {
         const errorMessage =
@@ -146,6 +159,69 @@ export const ArticlesTable = ({ startDate, endDate }) => {
     // Сбрасываем данные при изменении фильтров
     setAllData([]);
   }, [selectedShop, startDate, endDate]);
+
+  // Загрузка всех настроек столбцов из /v1/users/settings/sku
+  useEffect(() => {
+    let isCancelled = false;
+
+    const fetchColumnsSettings = async () => {
+      if (!userId) {
+        setColumnsOrder(null);
+        setColumnSettings({});
+        return;
+      }
+
+      try {
+        const settings = await getSkuColumnsSettings({
+          userId,
+          shopId: selectedShop,
+        });
+
+        if (!isCancelled) {
+          // Порядок столбцов
+          if (Array.isArray(settings?.columns) && settings.columns.length > 0) {
+            setColumnsOrder(settings.columns);
+          } else {
+            setColumnsOrder(null);
+          }
+
+          // Настройки видимости и закрепления
+          if (settings && settings.visibility && settings.locked) {
+            const visibility = settings.visibility;
+            const locked = settings.locked;
+            // Создаем маппинг для всех столбцов из visibility
+            // Это важно, чтобы знать, какие столбцы скрыты
+            const mapped = Object.keys(visibility).reduce((acc, key) => {
+              acc[key] = {
+                visible: visibility[key] === true, // Явно проверяем true, false означает скрыт
+                pinned: !!locked[key],
+              };
+              return acc;
+            }, {});
+            setColumnSettings(mapped);
+            setServerSkuSettings(settings);
+          } else {
+            setColumnSettings({});
+            setServerSkuSettings(null);
+          }
+        }
+      } catch (error) {
+        console.error("Ошибка при загрузке настроек столбцов:", error);
+        // При ошибке сбрасываем настройки
+        if (!isCancelled) {
+          setColumnsOrder(null);
+          setColumnSettings({});
+          setServerSkuSettings(null);
+        }
+      }
+    };
+
+    fetchColumnsSettings();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [userId, selectedShop]);
 
   // Применяем сортировку на клиенте к уже загруженным данным
   const tableData = useMemo(() => {
@@ -362,7 +438,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
   const getColumnClassName = (key) => {
     switch (key) {
       case "photo":
-        return "text-center !w-[80px] !min-w-[80px] !max-w-[80px] !px-6 !h-[49.38px]";
+        return "text-center !w-[64px] !min-w-[64px] !max-w-[64px] !px-4 !h-[49.38px]";
       case "sku":
       case "vendor_code":
         return "text-left min-w-[120px] !px-4 !h-[49.38px]";
@@ -372,9 +448,29 @@ export const ArticlesTable = ({ startDate, endDate }) => {
     }
   };
 
+  // Настройки закрепления столбцов (объединяем существующую логику с настройками из модального окна)
+  const mergedColumnSettings = useMemo(() => {
+    // Если включено закрепление через кнопку, применяем его
+    if (isPinningEnabled) {
+      return {
+        ...columnSettings,
+        photo: {
+          visible: columnSettings.photo?.visible !== false,
+          pinned: true,
+        },
+        vendor_code: {
+          visible: columnSettings.vendor_code?.visible !== false,
+          pinned: true,
+        },
+      };
+    }
+    // Иначе используем настройки из модального окна
+    return columnSettings;
+  }, [isPinningEnabled, columnSettings]);
+
   // Динамическая генерация колонок на основе данных с сервера
   const columns = useMemo(() => {
-    // Фиксированный порядок столбцов - всегда используем его для этой таблицы
+    // Базовый порядок столбцов
     const fixedColumnOrder = [
       "photo",
       "vendor_code",
@@ -403,15 +499,42 @@ export const ArticlesTable = ({ startDate, endDate }) => {
       "operational_expenses",
     ];
 
-    // Всегда используем фиксированный порядок для этой таблицы
-    // Фильтруем только те столбцы, которые есть в columnTitles
-    const validColumnKeys = fixedColumnOrder.filter((key) =>
+    // Порядок столбцов берется из /v1/users/settings/sku (columnsOrder)
+    // Если columnsOrder не загружен, используем fallback
+    let orderToUse = columnsOrder;
+    if (!orderToUse || orderToUse.length === 0) {
+      // Fallback: используем порядок из данных
+      orderToUse = fallbackColumnsOrder;
+    }
+
+    // Если и fallback нет, используем фиксированный порядок
+    if (!orderToUse || orderToUse.length === 0) {
+      orderToUse = fixedColumnOrder;
+    }
+
+    // Используем порядок из настроек или fallback
+    let columnKeys = orderToUse.filter((key) =>
       columnTitles.hasOwnProperty(key)
     );
 
-    // Генерируем столбцы в нужном порядке
-    // Столбцы отображаются всегда, даже если данных нет
-    return validColumnKeys.map((key) => ({
+    // Добавляем любые дополнительные ключи, которых нет в порядке
+    const allKeys = fixedColumnOrder.filter((key) =>
+      columnTitles.hasOwnProperty(key)
+    );
+    const missingKeys = allKeys.filter((key) => !columnKeys.includes(key));
+    columnKeys = [...columnKeys, ...missingKeys];
+
+    // Фильтруем столбцы по видимости из настроек
+    // Если visibility[key] === false, столбец скрыт
+    const visibleColumns = columnKeys.filter((key) => {
+      const setting = mergedColumnSettings[key];
+      // Если настройка есть и visible === false, столбец скрыт
+      // Если настройки нет, считаем столбец видимым по умолчанию
+      return setting === undefined || setting.visible !== false;
+    });
+
+    // Генерируем столбцы в порядке из настроек /v1/users/settings/sku или fallback
+    return visibleColumns.map((key) => ({
       key,
       title: (
         <span
@@ -426,7 +549,61 @@ export const ArticlesTable = ({ startDate, endDate }) => {
       render: getColumnRender(key),
       titleCentered: false,
     }));
-  }, []);
+  }, [columnsOrder, fallbackColumnsOrder, mergedColumnSettings]);
+
+  // Все столбцы для модального окна настроек (включая скрытые)
+  const allColumnsForSettings = useMemo(() => {
+    // Порядок столбцов берется из /v1/users/settings/sku (columnsOrder)
+    // Фильтруем только те столбцы, которые есть в нашей таблице (columnTitles)
+    let orderToUse = columnsOrder;
+    if (!orderToUse || orderToUse.length === 0) {
+      // Fallback: используем порядок из данных
+      orderToUse = fallbackColumnsOrder;
+    }
+
+    // Если и fallback нет, используем все ключи из columnTitles
+    if (!orderToUse || orderToUse.length === 0) {
+      orderToUse = Object.keys(columnTitles);
+    }
+
+    // Фильтруем порядок, оставляя только столбцы, которые есть в нашей таблице
+    // НЕ фильтруем по видимости - нужны все столбцы для настроек
+    let columnKeys = (orderToUse || []).filter((key) =>
+      columnTitles.hasOwnProperty(key)
+    );
+
+    // Добавляем столбцы из visibility, которые есть в columnTitles, но отсутствуют в порядке
+    // Это важно, чтобы показать все столбцы, включая скрытые
+    const allKeysFromTitles = Object.keys(columnTitles);
+    const missingKeys = allKeysFromTitles.filter(
+      (key) => !columnKeys.includes(key)
+    );
+    columnKeys = [...columnKeys, ...missingKeys];
+
+    // Также добавляем столбцы из columnSettings (visibility), которые есть в columnTitles
+    // Это гарантирует, что все столбцы с настройками видимости будут в списке
+    const keysFromSettings = Object.keys(columnSettings).filter(
+      (key) => columnTitles.hasOwnProperty(key) && !columnKeys.includes(key)
+    );
+    columnKeys = [...columnKeys, ...keysFromSettings];
+
+    // Генерируем все столбцы (включая скрытые) для модального окна
+    return columnKeys.map((key) => ({
+      key,
+      title: (
+        <span
+          className="text-[12px] font-medium leading-tight whitespace-normal text-left block"
+          // style={{ wordBreak: "break-word" }}
+        >
+          {columnTitles[key] || key}
+        </span>
+      ),
+      sortable: sortableColumns.includes(key),
+      cellClassName: getColumnClassName(key),
+      render: getColumnRender(key),
+      titleCentered: false,
+    }));
+  }, [columnsOrder, fallbackColumnsOrder, columnSettings]);
 
   // Обработчик сортировки (всегда клиентская, так как API возвращает все данные)
   const handleSort = (columnKey, direction) => {
@@ -440,16 +617,129 @@ export const ArticlesTable = ({ startDate, endDate }) => {
   // Обработчик выбора строк
   const handleSelectionChange = (selectedRows) => {};
 
+  // Обработчик переключения закрепления столбцов
+  const handlePinningToggle = () => {
+    setIsPinningEnabled(!isPinningEnabled);
+  };
+
+  // Обработчик изменения настроек столбцов
+  const handleColumnSettingsChange = async (newSettingsPayload) => {
+    const fixedColumnOrder = [
+      "photo",
+      "vendor_code",
+      "sku",
+      "sell_sum",
+      "sell_qty",
+      "revenue_share",
+      "clear_profit",
+      "profit_share",
+      "profit_per_unit",
+      "logistic_per_unit",
+      "sell_per_unit",
+      "orders_sum",
+      "orders_qty",
+      "advert_sum",
+      "drr",
+      "marginality",
+      "roi",
+      "cost_price",
+      "wb_commission",
+      "logistic_total",
+      "storage_total",
+      "capitalization",
+      "return_qty",
+      "tax",
+      "operational_expenses",
+    ];
+
+    const settings =
+      (newSettingsPayload && newSettingsPayload.settings) ||
+      newSettingsPayload ||
+      {};
+    const nextOrder =
+      (newSettingsPayload &&
+        Array.isArray(newSettingsPayload.order) &&
+        newSettingsPayload.order.filter(Boolean)) ||
+      [];
+
+    setColumnSettings(settings);
+    if (nextOrder.length) {
+      setColumnsOrder(nextOrder);
+    }
+
+    // Используем текущие columns для получения базового порядка
+    const baseOrder =
+      columns.length > 0
+        ? columns.map((column) => column.key).filter(Boolean)
+        : allData.length > 0
+        ? Object.keys(allData[0])
+        : fixedColumnOrder;
+
+    const effectiveOrder =
+      nextOrder.length > 0
+        ? nextOrder
+        : columnsOrder && columnsOrder.length > 0
+        ? columnsOrder
+        : baseOrder;
+
+    const keysForPayload = Array.from(
+      new Set([...effectiveOrder, ...fixedColumnOrder])
+    );
+
+    const visibility = keysForPayload.reduce((acc, key) => {
+      acc[key] = settings[key]?.visible !== false;
+      return acc;
+    }, {});
+    const locked = keysForPayload.reduce((acc, key) => {
+      acc[key] = !!settings[key]?.pinned;
+      return acc;
+    }, {});
+
+    try {
+      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+      const uid = userInfo?.id;
+      await axios.post(
+        `${import.meta.env.VITE_BASE_URL}/v1/users/settings/sku`,
+        {
+          columns: keysForPayload,
+          visibility,
+          locked,
+        },
+        {
+          headers: {
+            Authorization: `${localStorage.getItem("authToken")}`,
+            "Content-Type": "application/json",
+          },
+          params: {
+            ...(uid ? { user_id: uid } : {}),
+            ...(selectedShop ? { shop_id: selectedShop } : {}),
+          },
+        }
+      );
+    } catch (e) {
+      console.error("Ошибка при сохранении настроек столбцов:", e);
+    }
+  };
+
   const handleDownloadExcel = () => {
     showMessage("info", "Функция в разработке");
   };
 
   const handleSettingsClick = () => {
-    showMessage("info", "Функция в разработке");
+    setIsSettingsOpen(true);
   };
 
   return (
     <CardBody>
+      <style>
+        {`
+          /* Высота строки заголовков закрепленных столбцов для ArticlesTable */
+          .articles-table-wrapper .data-table-th-pinned {
+            height: 45.5px !important;
+            min-height: 45.5px !important;
+          }
+        `}
+      </style>
       <div
         className={`flex gap-2 max-[445px]:items-start items-center max-[445px]:flex-col justify-between ${
           isCollapsed ? "mb-0" : "mb-[15px]"
@@ -510,7 +800,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
             </div>
           )} */}
         </div>
-        {/* {!isCollapsed && (
+        {!isCollapsed && (
           <div className="flex gap-2 max-[445px]:w-full">
             <Button
               name="Настройка таблицы"
@@ -522,25 +812,39 @@ export const ArticlesTable = ({ startDate, endDate }) => {
               isActive={false}
             />
           </div>
-        )} */}
+        )}
       </div>
       {!isCollapsed && (
-        <DataTable
-          data={tableData}
-          columns={columns}
-          header={<div>По артикулам</div>}
-          footer={<div>Всего записей: {tableData.length}</div>}
-          onSort={handleSort}
-          onCellClick={handleCellClick}
-          onSelectionChange={handleSelectionChange}
-          className=""
-          height="536.11px"
-          enableVerticalScroll={true}
-          isDashboardTable={true}
-          sortState={{ key: sortColumn, direction: sortDirection }}
-          loading={loading}
-        />
+        <div className="articles-table-wrapper">
+          <DataTable
+            data={tableData}
+            columns={columns}
+            header={<div>По артикулам</div>}
+            footer={<div>Всего записей: {tableData.length}</div>}
+            onSort={handleSort}
+            onCellClick={handleCellClick}
+            onSelectionChange={handleSelectionChange}
+            className=""
+            height="536.11px"
+            enableVerticalScroll={true}
+            isDashboardTable={true}
+            sortState={{ key: sortColumn, direction: sortDirection }}
+            columnSettings={mergedColumnSettings}
+            loading={loading}
+          />
+        </div>
       )}
+
+      {/* Модальное окно настроек */}
+      <ColumnSettings
+        dndState
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        columns={allColumnsForSettings}
+        onColumnSettingsChange={handleColumnSettingsChange}
+        initialSettings={columnSettings}
+        columnsOrder={columnsOrder || []}
+      />
     </CardBody>
   );
 };

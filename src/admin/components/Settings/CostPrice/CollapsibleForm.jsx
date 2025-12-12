@@ -809,35 +809,51 @@ const CollapsibleForm = ({
     }
   };
 
-  // Вычисляем min-max для выбранного периода на основе размеров
+  // Вычисляем min-max для последнего периода по последней дате (для отображения справа)
   const selectedPeriodMinMax = useMemo(() => {
     if (!periods.length) return { costMin: 0, costMax: 0, ffMin: 0, ffMax: 0 };
 
-    const selectedPeriod = periods.find((p) => {
-      const periodKey = p.is_default
-        ? "default"
-        : p.date || `period_${periods.indexOf(p)}`;
-      return periodKey === selectedValue;
-    });
+    // Находим последний период по последней дате
+    let lastPeriod = null;
+    // Фильтруем периоды с датами (исключаем базовый период)
+    const periodsWithDates = periods.filter(
+      (period) => !period.is_default && period.date
+    );
 
-    if (!selectedPeriod) {
+    if (periodsWithDates.length > 0) {
+      // Сортируем по дате в порядке убывания и берем первый (самый поздний)
+      periodsWithDates.sort((a, b) => {
+        const dateA = dayjs(a.date);
+        const dateB = dayjs(b.date);
+        // Сортируем в порядке убывания: более поздние даты идут первыми
+        if (dateB.isAfter(dateA)) return 1;
+        if (dateB.isBefore(dateA)) return -1;
+        return 0;
+      });
+      lastPeriod = periodsWithDates[0];
+    } else {
+      // Если периодов с датами нет, используем базовый период
+      lastPeriod = periods.find((period) => period.is_default);
+    }
+
+    if (!lastPeriod) {
       return { costMin: 0, costMax: 0, ffMin: 0, ffMax: 0 };
     }
 
     // Если sizes пустой массив или отсутствует, используем значения из периода
-    if (!selectedPeriod.sizes || selectedPeriod.sizes.length === 0) {
+    if (!lastPeriod.sizes || lastPeriod.sizes.length === 0) {
       return {
-        costMin: selectedPeriod.cost_price || 0,
-        costMax: selectedPeriod.cost_price || 0,
-        ffMin: selectedPeriod.ff || 0,
-        ffMax: selectedPeriod.ff || 0,
+        costMin: lastPeriod.cost_price || 0,
+        costMax: lastPeriod.cost_price || 0,
+        ffMin: lastPeriod.ff || 0,
+        ffMax: lastPeriod.ff || 0,
       };
     }
 
-    const costValues = selectedPeriod.sizes
+    const costValues = lastPeriod.sizes
       .map((s) => s.cost_price)
       .filter((v) => typeof v === "number" && !isNaN(v));
-    const ffValues = selectedPeriod.sizes
+    const ffValues = lastPeriod.sizes
       .map((s) => s.ff)
       .filter((v) => typeof v === "number" && !isNaN(v));
 
@@ -849,21 +865,21 @@ const CollapsibleForm = ({
       costMin:
         hasNonZeroCost && costValues.length
           ? Math.min(...costValues)
-          : selectedPeriod.cost_price || 0,
+          : lastPeriod.cost_price || 0,
       costMax:
         hasNonZeroCost && costValues.length
           ? Math.max(...costValues)
-          : selectedPeriod.cost_price || 0,
+          : lastPeriod.cost_price || 0,
       ffMin:
         hasNonZeroFF && ffValues.length
           ? Math.min(...ffValues)
-          : selectedPeriod.ff || 0,
+          : lastPeriod.ff || 0,
       ffMax:
         hasNonZeroFF && ffValues.length
           ? Math.max(...ffValues)
-          : selectedPeriod.ff || 0,
+          : lastPeriod.ff || 0,
     };
-  }, [periods, selectedValue]);
+  }, [periods]);
 
   const displayedCost =
     selectedPeriodMinMax.costMin !== selectedPeriodMinMax.costMax

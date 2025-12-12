@@ -723,13 +723,34 @@ export const CostPrice = () => {
             <p className="text-[#6C7A99] text-[16px] text-center">Данных нет</p>
           ) : (
             dataCostData.map((item, index) => {
-              // Находим базовый период для отображения в заголовке
-              const defaultPeriod = item.periods?.find(
-                (period) => period.is_default
-              );
-              const costValue = defaultPeriod?.cost_price || 0;
-              const ffValue = defaultPeriod?.ff || 0;
-              const sizes = defaultPeriod?.sizes || [];
+              // Находим последний период по последней дате для отображения в заголовке
+              let lastPeriod = null;
+              if (item.periods && item.periods.length > 0) {
+                // Фильтруем периоды с датами (исключаем базовый период)
+                const periodsWithDates = item.periods.filter(
+                  (period) => !period.is_default && period.date
+                );
+
+                if (periodsWithDates.length > 0) {
+                  // Сортируем по дате в порядке убывания и берем первый (самый поздний)
+                  periodsWithDates.sort((a, b) => {
+                    const dateA = dayjs(a.date);
+                    const dateB = dayjs(b.date);
+                    // Сортируем в порядке убывания: более поздние даты идут первыми
+                    if (dateB.isAfter(dateA)) return 1;
+                    if (dateB.isBefore(dateA)) return -1;
+                    return 0;
+                  });
+                  lastPeriod = periodsWithDates[0];
+                } else {
+                  // Если периодов с датами нет, используем базовый период
+                  lastPeriod = item.periods.find((period) => period.is_default);
+                }
+              }
+
+              const costValue = lastPeriod?.cost_price || 0;
+              const ffValue = lastPeriod?.ff || 0;
+              const sizes = lastPeriod?.sizes || [];
 
               // Используем product_id как id, если id равен 0 или отсутствует
               const itemId =

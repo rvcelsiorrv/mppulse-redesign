@@ -121,7 +121,7 @@ const BestTargetClustersTable = () => {
       } finally {
         setSearchLoading(false);
       }
-    }, 500);
+    }, 0);
 
     return () => {
       if (debounceTimerRef.current) {
@@ -441,10 +441,28 @@ const BestTargetClustersTable = () => {
         },
       },
       {
-        key: "subject",
+        key: "frequency",
         title: (
-          <div className="text-[12px] font-medium text-left">Категория</div>
+          <div className="text-[12px] font-medium text-left">Частотность</div>
         ),
+        sortable: true,
+        cellClassName: "text-left !px-4 min-w-[120px]",
+        render: (value, row) => {
+          const isKeyword = row.isKeyword;
+          return (
+            <span
+              className={`text-[12px] ${
+                isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
+              }`}
+            >
+              {formatLocaleNumber(value)}
+            </span>
+          );
+        },
+      },
+      {
+        key: "subject",
+        title: <div className="text-[12px] font-medium text-left">Предмет</div>,
         sortable: false,
         cellClassName: "text-left !px-4 min-w-[150px]",
         render: (value, row) => {
@@ -464,7 +482,7 @@ const BestTargetClustersTable = () => {
         key: "to_card",
         title: (
           <div className="text-[12px] font-medium text-left">
-            Переходы в карточку
+            Перешли в карточку
           </div>
         ),
         sortable: true,
@@ -486,7 +504,7 @@ const BestTargetClustersTable = () => {
         key: "to_cart",
         title: (
           <div className="text-[12px] font-medium text-left">
-            Переходы в корзину
+            Добавили в корзину
           </div>
         ),
         sortable: true,
@@ -507,26 +525,6 @@ const BestTargetClustersTable = () => {
       {
         key: "orders",
         title: <div className="text-[12px] font-medium text-left">Заказы</div>,
-        sortable: true,
-        cellClassName: "text-left !px-4 min-w-[120px]",
-        render: (value, row) => {
-          const isKeyword = row.isKeyword;
-          return (
-            <span
-              className={`text-[12px] ${
-                isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
-              }`}
-            >
-              {formatLocaleNumber(value)}
-            </span>
-          );
-        },
-      },
-      {
-        key: "frequency",
-        title: (
-          <div className="text-[12px] font-medium text-left">Частотность</div>
-        ),
         sortable: true,
         cellClassName: "text-left !px-4 min-w-[120px]",
         render: (value, row) => {
@@ -712,7 +710,7 @@ const BestTargetClustersTable = () => {
                 onSearch={handleSearchChange}
                 onChange={handleCategoriesChange}
                 onClear={handleCategoriesChange}
-                placeholder="Поиск категорий..."
+                placeholder="Поиск предметов..."
                 style={{ width: "100%" }}
                 filterOption={false}
                 notFoundContent={
@@ -737,7 +735,7 @@ const BestTargetClustersTable = () => {
           {!selectedCategories || selectedCategories.length === 0 ? (
             <div className="flex items-center justify-center py-12 border border-[#e3e8f5] rounded-[8px] min-h-[250px]">
               <p className="text-[16px] text-[#6C7A99] font-light">
-                Выберите категорию в поиске
+                Выберите предмет в поиске
               </p>
             </div>
           ) : (

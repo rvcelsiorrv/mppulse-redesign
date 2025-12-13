@@ -12,6 +12,8 @@ import GroupDetails from "./components/Settings/GroupCreation/GroupDetails.jsx";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Loading from "./components/Loading/Loading.jsx";
+// Импортируем apiClient для инициализации глобального interceptor для обработки 401 ошибок
+import "./utils/apiClient";
 import { DateRangeProvider } from "./providers/DateRangeContext.jsx";
 import RegisterPage from "./pages/Register/RegisterPage.jsx";
 import ForgotPasswordPage from "./pages/ForgotPassword/ForgotPasswordPage.jsx";

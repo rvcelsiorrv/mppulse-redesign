@@ -1,10 +1,7 @@
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export const getShops = async () => {
   try {
-    const token =
-      localStorage.getItem("authToken") || localStorage.getItem("token") || "";
-
     // Получаем userId из localStorage
     const userInfo = localStorage.getItem("userInfo");
     if (!userInfo) {
@@ -22,11 +19,7 @@ export const getShops = async () => {
       import.meta.env.VITE_BASE_URL
     }/v1/users/${userId}/shops/self`;
 
-    const response = await axios.get(baseUrl, {
-      headers: {
-        Authorization: token,
-        "Content-Type": "application/json",
-      },
+    const response = await apiClient.get(baseUrl, {
       params: {
         user_id: userId,
       },

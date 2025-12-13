@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export const getSkuColumnsSettings = async ({ userId, shopId }) => {
   if (!userId) {
@@ -8,12 +8,9 @@ export const getSkuColumnsSettings = async ({ userId, shopId }) => {
   }
 
   try {
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${import.meta.env.VITE_BASE_URL}/v1/users/settings/sku`,
       {
-        headers: {
-          Authorization: `${localStorage.getItem("authToken")}`,
-        },
         params: {
           user_id: userId,
           ...(shopId ? { shop_id: shopId } : {}),

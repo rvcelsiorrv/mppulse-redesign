@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export const paymentTariff = async (
   tariffId,
@@ -7,24 +7,14 @@ export const paymentTariff = async (
   promocode = ""
 ) => {
   try {
-    const token = localStorage.getItem("authToken");
     const baseUrl = `${import.meta.env.VITE_BASE_URL}/v1/tariffs/payment`;
 
-    const response = await axios.post(
-      baseUrl,
-      {
-        tariff_id: tariffId,
-        duration_unit: durationUnit,
-        unit_amount: unitAmount,
-        promocode: promocode || "",
-      },
-      {
-        headers: {
-          Authorization: token || "",
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    const response = await apiClient.post(baseUrl, {
+      tariff_id: tariffId,
+      duration_unit: durationUnit,
+      unit_amount: unitAmount,
+      promocode: promocode || "",
+    });
 
     if (response.status === 200 && response.data) {
       return response.data;

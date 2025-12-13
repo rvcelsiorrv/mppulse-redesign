@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export const DashboardTableData = async ({
   userId,
@@ -13,12 +13,9 @@ export const DashboardTableData = async ({
   }
 
   try {
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${import.meta.env.VITE_BASE_URL}/v1/users/${userId}/wb/abc-analysis`,
       {
-        headers: {
-          Authorization: `${localStorage.getItem("authToken")}`,
-        },
         params: {
           per_page: perPage,
           current_page: currentPage,

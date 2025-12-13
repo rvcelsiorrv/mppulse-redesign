@@ -1,15 +1,10 @@
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export const getTariffs = async () => {
   try {
-    const token = localStorage.getItem("authToken");
     const baseUrl = `${import.meta.env.VITE_BASE_URL}/v1/tariffs`;
 
-    const response = await axios.get(baseUrl, {
-      headers: {
-        Authorization: token || "",
-      },
-    });
+    const response = await apiClient.get(baseUrl);
 
     if (response.status === 200 && response.data) {
       return response.data;

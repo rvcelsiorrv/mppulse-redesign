@@ -1,4 +1,4 @@
-import axios from "axios";
+import apiClient from "../utils/apiClient";
 
 export const ArticlesTableData = async ({
   userId,
@@ -20,15 +20,10 @@ export const ArticlesTableData = async ({
       params.append("shop_id", shopId.toString());
     }
 
-    const response = await axios.get(
+    const response = await apiClient.get(
       `${
         import.meta.env.VITE_BASE_URL
-      }/v1/users/${userId}/wb/daily-reports?${params.toString()}`,
-      {
-        headers: {
-          Authorization: `${localStorage.getItem("authToken")}`,
-        },
-      }
+      }/v1/users/${userId}/wb/daily-reports?${params.toString()}`
     );
 
     // API возвращает простой массив объектов

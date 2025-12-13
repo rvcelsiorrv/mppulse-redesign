@@ -543,6 +543,65 @@ export const DashboardTable = ({
     }));
   }, [tableData, columnsOrder, fallbackColumnsOrder, mergedColumnSettings]);
 
+  // Все столбцы для модального окна настроек (включая скрытые)
+  const allColumnsForSettings = useMemo(() => {
+    // Порядок столбцов берется из /v1/users/settings/abc (columnsOrder)
+    let orderToUse = columnsOrder;
+    if (!orderToUse || orderToUse.length === 0) {
+      // Fallback: используем порядок из ответа /abc-analysis
+      orderToUse = fallbackColumnsOrder;
+    }
+
+    // Если и fallback нет, используем все ключи из columnTitles
+    if (!orderToUse || orderToUse.length === 0) {
+      orderToUse = Object.keys(columnTitles);
+    }
+
+    // Фильтруем порядок, оставляя только столбцы, которые есть в columnTitles
+    // НЕ фильтруем по видимости - нужны все столбцы для настроек
+    let columnKeys = (orderToUse || []).filter((key) =>
+      columnTitles.hasOwnProperty(key)
+    );
+
+    // Добавляем столбцы из columnTitles, которые отсутствуют в порядке
+    // Это важно, чтобы показать все столбцы, включая скрытые
+    const allKeysFromTitles = Object.keys(columnTitles);
+    const missingKeys = allKeysFromTitles.filter(
+      (key) => !columnKeys.includes(key)
+    );
+    columnKeys = [...columnKeys, ...missingKeys];
+
+    // Также добавляем столбцы из columnSettings (visibility), которые есть в columnTitles
+    // Это гарантирует, что все столбцы с настройками видимости будут в списке
+    const keysFromSettings = Object.keys(columnSettings).filter(
+      (key) => columnTitles.hasOwnProperty(key) && !columnKeys.includes(key)
+    );
+    columnKeys = [...columnKeys, ...keysFromSettings];
+
+    // Если есть данные, добавляем столбцы из данных, которых нет в columnTitles
+    if (tableData && tableData.length > 0) {
+      const dataKeys = Object.keys(tableData[0]);
+      const missingDataKeys = dataKeys.filter(
+        (key) => !columnKeys.includes(key) && !columnTitles.hasOwnProperty(key)
+      );
+      columnKeys = [...columnKeys, ...missingDataKeys];
+    }
+
+    // Генерируем все столбцы (включая скрытые) для модального окна
+    return columnKeys.map((key) => ({
+      key,
+      title: (
+        <div className="text-[12px] font-medium">
+          {columnTitles[key] || key}
+        </div>
+      ),
+      sortable: sortableColumns.includes(key),
+      cellClassName: getColumnClassName(key),
+      render: getColumnRender(key),
+      titleCentered: key === "photo",
+    }));
+  }, [columnsOrder, fallbackColumnsOrder, columnSettings, tableData]);
+
   // Обработчик сортировки
   const handleSort = (columnKey, direction) => {
     // Если включена клиентская сортировка, не обновляем состояние для серверной сортировки
@@ -646,13 +705,21 @@ export const DashboardTable = ({
       setColumnsOrder(nextOrder);
     }
 
-    // Используем текущие columns для получения базового порядка
+    // Используем все столбцы (включая скрытые) для базового порядка
+    // Это гарантирует, что все столбцы будут сохранены в настройках
+    // Сначала пробуем использовать все столбцы из columnTitles и данных
+    const allPossibleKeys = Array.from(
+      new Set([
+        ...Object.keys(columnTitles),
+        ...(tableData.length > 0 ? Object.keys(tableData[0]) : []),
+        ...Object.keys(settings),
+      ])
+    );
+
     const baseOrder =
-      columns.length > 0
-        ? columns.map((column) => column.key).filter(Boolean)
-        : tableData.length > 0
-        ? Object.keys(tableData[0])
-        : [];
+      allColumnsForSettings.length > 0
+        ? allColumnsForSettings.map((column) => column.key).filter(Boolean)
+        : allPossibleKeys;
 
     const effectiveOrder =
       nextOrder.length > 0
@@ -825,7 +892,7 @@ export const DashboardTable = ({
         dndState
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        columns={columns}
+        columns={allColumnsForSettings}
         onColumnSettingsChange={handleColumnSettingsChange}
         initialSettings={columnSettings}
         columnsOrder={columnsOrder || []}

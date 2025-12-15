@@ -22,10 +22,18 @@
   min-height: 250px;
 }
 
-/* Одинаковая ширина для всех столбцов */
-.best-target-clusters-table-wrapper .data-table th,
-.best-target-clusters-table-wrapper .data-table td {
-  width: 188px !important;
-  min-width: 188px !important;
-  max-width: 188px !important;
+/* Фиксированная ширина для столбца "Кластер" (первый столбец) */
+.best-target-clusters-table-wrapper .data-table th:first-child,
+.best-target-clusters-table-wrapper .data-table td:first-child {
+  width: 300px !important;
+  min-width: 300px !important;
+  max-width: 300px !important;
+}
+
+/* Одинаковая ширина для остальных столбцов */
+.best-target-clusters-table-wrapper .data-table th:not(:first-child),
+.best-target-clusters-table-wrapper .data-table td:not(:first-child) {
+  width: 168px !important;
+  min-width: 168px !important;
+  max-width: 168px !important;
 }

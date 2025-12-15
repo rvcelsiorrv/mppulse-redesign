@@ -451,7 +451,7 @@ const BestTargetClustersTable = () => {
         tooltip:
           "Кластеры, по которым в выдаче чаще всего преобладает выбранный предмет",
         sortable: false,
-        cellClassName: "text-left !px-4 !w-[120px]",
+        cellClassName: "text-left !px-4 !w-[200px]",
         render: (value, row) => {
           const isCluster = row.isCluster;
           const isExpanded = row.isExpanded;

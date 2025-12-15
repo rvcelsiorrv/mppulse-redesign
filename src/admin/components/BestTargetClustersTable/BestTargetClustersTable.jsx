@@ -662,7 +662,7 @@ const BestTargetClustersTable = () => {
                 isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
               }`}
             >
-              {formatLocaleNumber(value)}
+              {formatLocaleNumber(value)}%
             </span>
           );
         },
@@ -686,7 +686,7 @@ const BestTargetClustersTable = () => {
                 isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
               }`}
             >
-              {formatLocaleNumber(value)}
+              {formatLocaleNumber(value)}%
             </span>
           );
         },
@@ -713,7 +713,7 @@ const BestTargetClustersTable = () => {
         key: "cr",
         title: (
           <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
-            CR, %
+            CR
           </div>
         ),
         tooltip:
@@ -751,7 +751,7 @@ const BestTargetClustersTable = () => {
         key: "cok",
         title: (
           <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
-            COK, %
+            COK
           </div>
         ),
         tooltip:
@@ -780,7 +780,6 @@ const BestTargetClustersTable = () => {
               {formatLocaleNumber(value, {
                 options: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
               })}
-              %
             </span>
           );
         },

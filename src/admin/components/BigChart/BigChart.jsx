@@ -604,9 +604,19 @@ const BigChart = ({
             ) {
               return;
             }
+            // Пропускаем "Расходы на рекламу, ₽" для не-РНП страниц, так как это дубликат "Реклама" (advert_sum)
+            if (chartType === "Расходы на рекламу, ₽" && !isRnpPage) {
+              return;
+            }
             const value = parseFloat(item[key]) || 0;
-            groupedData[date][key] =
-              Math.round((groupedData[date][key] + value) * 100) / 100;
+            // Для drr не округляем при суммировании, просто суммируем и ограничиваем до 2 знаков после запятой
+            if (key === "drr") {
+              const sum = groupedData[date][key] + value;
+              groupedData[date][key] = parseFloat(sum.toFixed(1));
+            } else {
+              groupedData[date][key] =
+                Math.round((groupedData[date][key] + value) * 100) / 100;
+            }
           });
         });
       }
@@ -917,11 +927,20 @@ const BigChart = ({
                 ? chartColorsMapping[chartType]
                 : "#36A2EB"; // Синий цвет для старого режима
 
-              // Форматируем значение: округляем в меньшую сторону и разделяем тысячи пробелами
-              const roundedValue = Math.floor(value);
-              const displayValue = roundedValue
-                .toString()
-                .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+              // Форматируем значение: для ДРР - максимум 2 знака после запятой без округления, для остальных - округляем в меньшую сторону и разделяем тысячи пробелами
+              let displayValue;
+              if (chartType === "ДРР") {
+                // Для ДРР: ограничиваем до 2 знаков после запятой, но не округляем
+                const numValue = parseFloat(value) || 0;
+                const fixedValue = numValue.toFixed(2);
+                // Убираем лишние нули в конце, но оставляем максимум 2 знака
+                displayValue = parseFloat(fixedValue).toString();
+              } else {
+                const roundedValue = Math.floor(value);
+                displayValue = roundedValue
+                  .toString()
+                  .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+              }
 
               return `
             <div style="display: flex; align-items: center; gap: 6px; margin-top: ${
@@ -1053,11 +1072,23 @@ const BigChart = ({
         },
         labels: {
           formatter: function (value) {
-            // Округляем до 2 знаков после запятой и форматируем только целую часть
-            const rounded = Math.round(value * 100) / 100;
-            const parts = rounded.toString().split(".");
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-            return parts.join(".");
+            // Проверяем, есть ли ДРР среди активных метрик
+            const currentActiveCharts = getCurrentActiveCharts();
+            const isDrrActive = currentActiveCharts.includes("ДРР");
+
+            if (isDrrActive) {
+              // Для ДРР: ограничиваем до 2 знаков после запятой, но не округляем
+              const numValue = parseFloat(value) || 0;
+              const fixedValue = numValue.toFixed(2);
+              // Убираем лишние нули в конце, но оставляем максимум 2 знака
+              return parseFloat(fixedValue).toString();
+            } else {
+              // Для остальных: округляем до 2 знаков после запятой и форматируем только целую часть
+              const rounded = Math.round(value * 100) / 100;
+              const parts = rounded.toString().split(".");
+              parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+              return parts.join(".");
+            }
           },
           style: {
             colors: "#6C7A99",

@@ -906,7 +906,7 @@ const BestTargetClustersTable = () => {
               dynamicHeight={true}
               maxHeight="550px"
               titleCentered={false}
-              clientSideSort={true}
+              clientSideSort={false}
               sortState={sortConfig}
               onSort={handleSort}
             />

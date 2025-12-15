@@ -73,7 +73,10 @@ const BestTargetClustersTable = () => {
     getCollapseState(COLLAPSE_KEYS.BEST_TARGET_CLUSTERS_TABLE, false)
   );
   const [expandedRows, setExpandedRows] = useState(new Set());
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
+  const [sortConfig, setSortConfig] = useState({
+    key: "rating",
+    direction: "desc",
+  });
 
   const debounceTimerRef = useRef(null);
   const searchAbortControllerRef = useRef(null);

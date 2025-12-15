@@ -97,7 +97,7 @@ const Home = () => {
           <div className="w-full flex flex-col gap-6 min-w-0">
             {/* min-[360px]:w-[350px] min-[768px]:w-[672px] min-[1600px]:w-[1020px] */}
             <div className="min-[1600px]:w-[1020px] max-[1680px]:w-full max-sm:w-full min-w-0">
-              <BigChart
+              {/* <BigChart
                 selectedArticle={selectedArticles}
                 startDate={dateRange[0]?.format("YYYY-MM-DD")}
                 endDate={dateRange[1]?.format("YYYY-MM-DD")}
@@ -111,7 +111,7 @@ const Home = () => {
                 }
                 allowMultipleMetrics={false}
                 useIndependentYAxes={false}
-              />
+              /> */}
             </div>
             {/* gap-6 max-[768px]:gap-[42px] min-[360px]:flex min-[360px]:flex-col min-[768px]:flex-row min-[1600px]:hidden */}
             <div

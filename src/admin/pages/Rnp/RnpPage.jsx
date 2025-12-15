@@ -64,6 +64,7 @@ export const RnpPage = () => {
           collapsed={isBigChartCollapsed}
           onToggleCollapse={() => setIsBigChartCollapsed(!isBigChartCollapsed)}
           allowMultipleMetrics={true}
+          useIndependentYAxes={false}
         />
       </div>
     </main>

@@ -215,6 +215,8 @@ export const AdvertisingPage = () => {
                   ? setIsBigChartCollapsed(!isBigChartCollapsed)
                   : setIsChartsCollapsed(!isChartsCollapsed)
               }
+              allowMultipleMetrics={false}
+              useIndependentYAxes={false}
             />
           </div>
           <div

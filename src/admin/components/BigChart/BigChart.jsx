@@ -16,6 +16,7 @@ const BigChart = ({
   collapsed = false,
   onToggleCollapse,
   allowMultipleMetrics = false, // Флаг для включения новой логики с множественными метриками
+  useIndependentYAxes = false, // Флаг для использования независимых y-осей (для корректного отображения метрик с разными масштабами)
 }) => {
   const location = useLocation();
 
@@ -327,6 +328,52 @@ const BigChart = ({
     }
 
     return charts;
+  };
+
+  // Определяем, к какой оси относится метрика (левая или правая) - только при включенном флаге useIndependentYAxes
+  const getMetricAxisType = (chartType) => {
+    if (!useIndependentYAxes) {
+      return "left"; // По умолчанию все на левой оси
+    }
+
+    // Метрики, которые должны использовать правую ось (рублевые метрики с большими значениями)
+    const rightAxisMetrics = [
+      "Расходы на рекламу, ₽",
+      "Чистая прибыль, ₽",
+      "Реклама", // Для страницы рекламы
+    ];
+
+    if (rightAxisMetrics.includes(chartType)) {
+      return "right";
+    }
+    return "left";
+  };
+
+  // Определяем индекс y-оси для метрики
+  const getYAxisIndex = (chartType) => {
+    if (!useIndependentYAxes) {
+      return 0; // По умолчанию используем одну ось
+    }
+
+    const currentActiveCharts = getCurrentActiveCharts();
+    const hasLeftAxisMetrics = currentActiveCharts.some(
+      (chart) => getMetricAxisType(chart) === "left"
+    );
+    const hasRightAxisMetrics = currentActiveCharts.some(
+      (chart) => getMetricAxisType(chart) === "right"
+    );
+
+    const axisType = getMetricAxisType(chartType);
+    const hasBothAxes = hasLeftAxisMetrics && hasRightAxisMetrics;
+
+    if (axisType === "right") {
+      // Если есть и левые, и правые метрики, правая ось будет индексом 1
+      // Если есть только правые метрики, используем индекс 0 (ось слева)
+      return hasBothAxes ? 1 : 0;
+    }
+
+    // Левая ось всегда индекс 0
+    return 0;
   };
 
   // Получаем цвет для метрики в зависимости от режима
@@ -1054,53 +1101,200 @@ const BigChart = ({
         floating: false,
         position: "bottom",
       },
-      yaxis: {
-        axisBorder: {
-          show: true,
-          color: "#E3E8F5",
-          width: 1,
-          offsetX: 0,
-          offsetY: 0,
-        },
-        axisTicks: {
-          show: true,
-          borderType: "solid",
-          color: "#E3E8F5",
-          width: 4,
-          offsetX: 0,
-          offsetY: 0,
-        },
-        labels: {
-          formatter: function (value) {
-            // Проверяем, есть ли ДРР среди активных метрик
-            const currentActiveCharts = getCurrentActiveCharts();
-            const isDrrActive = currentActiveCharts.includes("ДРР");
+      yaxis: (() => {
+        const currentActiveCharts = getCurrentActiveCharts();
+        const isDrrActive = currentActiveCharts.includes("ДРР");
 
-            if (isDrrActive) {
-              // Для ДРР: ограничиваем до 2 знаков после запятой, но не округляем
-              const numValue = parseFloat(value) || 0;
-              const fixedValue = numValue.toFixed(2);
-              // Убираем лишние нули в конце, но оставляем максимум 2 знака
-              return parseFloat(fixedValue).toString();
-            } else {
-              // Для остальных: округляем до 2 знаков после запятой и форматируем только целую часть
-              const rounded = Math.round(value * 100) / 100;
-              const parts = rounded.toString().split(".");
-              parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-              return parts.join(".");
-            }
+        // Если включен режим независимых осей, создаем массив с несколькими осями
+        if (useIndependentYAxes) {
+          const hasRightAxisMetrics = currentActiveCharts.some(
+            (chart) => getMetricAxisType(chart) === "right"
+          );
+          const hasLeftAxisMetrics = currentActiveCharts.some(
+            (chart) => getMetricAxisType(chart) === "left"
+          );
+
+          const yaxisConfig = [];
+          const hasBothAxes = hasLeftAxisMetrics && hasRightAxisMetrics;
+
+          // Левая ось (индекс 0) - всегда создаем, если есть левые метрики или только правые
+          if (
+            hasLeftAxisMetrics ||
+            (!hasLeftAxisMetrics && hasRightAxisMetrics)
+          ) {
+            yaxisConfig.push({
+              axisBorder: {
+                show: true,
+                color: "#E3E8F5",
+                width: 1,
+                offsetX: 0,
+                offsetY: 0,
+              },
+              axisTicks: {
+                show: true,
+                borderType: "solid",
+                color: "#E3E8F5",
+                width: 4,
+                offsetX: 0,
+                offsetY: 0,
+              },
+              labels: {
+                formatter: function (value) {
+                  // Если есть только правые метрики, используем форматирование правых метрик
+                  if (!hasLeftAxisMetrics && hasRightAxisMetrics) {
+                    const rounded = Math.round(value * 100) / 100;
+                    const parts = rounded.toString().split(".");
+                    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+                    // Для метрик РНП добавляем суффикс " P", для других (например, "Реклама") - без суффикса
+                    const isRnpPage = location.pathname.includes("/rnp");
+                    return parts.join(".") + (isRnpPage ? " P" : "");
+                  }
+
+                  // Для левых метрик
+                  const currentActiveCharts = getCurrentActiveCharts();
+                  const isDrrActive = currentActiveCharts.includes("ДРР");
+
+                  if (isDrrActive) {
+                    // Для ДРР: ограничиваем до 2 знаков после запятой, но не округляем
+                    const numValue = parseFloat(value) || 0;
+                    const fixedValue = numValue.toFixed(2);
+                    // Убираем лишние нули в конце, но оставляем максимум 2 знака
+                    return parseFloat(fixedValue).toString();
+                  } else {
+                    // Для остальных: округляем до 2 знаков после запятой и форматируем
+                    const rounded = Math.round(value * 100) / 100;
+                    const parts = rounded.toString().split(".");
+                    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+                    return parts.join(".");
+                  }
+                },
+                style: {
+                  colors: "#6C7A99",
+                  fontSize: "12px",
+                },
+              },
+              opposite: false,
+            });
+          }
+
+          // Правая ось (индекс 1) - создаем только если есть и левые, и правые метрики
+          if (hasBothAxes && hasRightAxisMetrics) {
+            yaxisConfig.push({
+              axisBorder: {
+                show: true,
+                color: "#E3E8F5",
+                width: 1,
+                offsetX: -10, // Смещаем ось ближе к графику
+                offsetY: 0,
+              },
+              axisTicks: {
+                show: true,
+                borderType: "solid",
+                color: "#E3E8F5",
+                width: 4,
+                offsetX: -10, // Смещаем тики ближе к графику
+                offsetY: 0,
+              },
+              labels: {
+                formatter: function (value) {
+                  const rounded = Math.round(value * 100) / 100;
+                  const parts = rounded.toString().split(".");
+                  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+                  // Для метрик РНП добавляем суффикс " P", для других (например, "Реклама") - без суффикса
+                  const isRnpPage = location.pathname.includes("/rnp");
+                  return parts.join(".") + (isRnpPage ? " P" : "");
+                },
+                style: {
+                  colors: "#6C7A99",
+                  fontSize: "12px",
+                },
+                offsetX: -5, // Смещаем метки ближе к графику
+              },
+              opposite: true,
+            });
+          }
+
+          // Если нет активных метрик, возвращаем одну ось по умолчанию
+          return yaxisConfig.length > 0
+            ? yaxisConfig
+            : [
+                {
+                  axisBorder: {
+                    show: true,
+                    color: "#E3E8F5",
+                    width: 1,
+                    offsetX: 0,
+                    offsetY: 0,
+                  },
+                  axisTicks: {
+                    show: true,
+                    borderType: "solid",
+                    color: "#E3E8F5",
+                    width: 4,
+                    offsetX: 0,
+                    offsetY: 0,
+                  },
+                  labels: {
+                    formatter: function (value) {
+                      const rounded = Math.round(value * 100) / 100;
+                      const parts = rounded.toString().split(".");
+                      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+                      return parts.join(".");
+                    },
+                    style: {
+                      colors: "#6C7A99",
+                      fontSize: "12px",
+                    },
+                  },
+                },
+              ];
+        }
+
+        // Для обычного режима используем одну ось
+        return {
+          axisBorder: {
+            show: true,
+            color: "#E3E8F5",
+            width: 1,
+            offsetX: 0,
+            offsetY: 0,
           },
-          style: {
-            colors: "#6C7A99",
-            fontSize: "12px",
+          axisTicks: {
+            show: true,
+            borderType: "solid",
+            color: "#E3E8F5",
+            width: 4,
+            offsetX: 0,
+            offsetY: 0,
           },
-        },
-      },
+          labels: {
+            formatter: function (value) {
+              if (isDrrActive) {
+                // Для ДРР: ограничиваем до 2 знаков после запятой, но не округляем
+                const numValue = parseFloat(value) || 0;
+                const fixedValue = numValue.toFixed(2);
+                // Убираем лишние нули в конце, но оставляем максимум 2 знака
+                return parseFloat(fixedValue).toString();
+              } else {
+                // Для остальных: округляем до 2 знаков после запятой и форматируем только целую часть
+                const rounded = Math.round(value * 100) / 100;
+                const parts = rounded.toString().split(".");
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                return parts.join(".");
+              }
+            },
+            style: {
+              colors: "#6C7A99",
+              fontSize: "12px",
+            },
+          },
+        };
+      })(),
       grid: {
         borderColor: "#E3E8F5",
         padding: {
           top: dates.length <= 7 ? 5 : 10, // Для малого количества дней уменьшаем верхний отступ
-          right: 10,
+          right: 10, // Минимальный отступ справа
           left: gridLeftPadding, // Динамический отступ слева для предотвращения обрезания первой метки
           bottom: gridBottomPadding, // Оптимизированный padding для меток (минимальный для малого количества дней)
         },
@@ -1195,17 +1389,77 @@ const BigChart = ({
               floating: false,
               position: "bottom",
             },
-            yaxis: {
-              labels: {
-                style: {
-                  fontSize: "11px", // Увеличиваем размер шрифта для лучшей читаемости на мобильных
+            yaxis: (() => {
+              if (useIndependentYAxes) {
+                const currentActiveCharts = getCurrentActiveCharts();
+                const hasRightAxisMetrics = currentActiveCharts.some(
+                  (chart) => getMetricAxisType(chart) === "right"
+                );
+                const hasLeftAxisMetrics = currentActiveCharts.some(
+                  (chart) => getMetricAxisType(chart) === "left"
+                );
+
+                const yaxisConfig = [];
+                const hasBothAxes = hasLeftAxisMetrics && hasRightAxisMetrics;
+
+                // Левая ось - всегда создаем, если есть левые метрики или только правые
+                if (
+                  hasLeftAxisMetrics ||
+                  (!hasLeftAxisMetrics && hasRightAxisMetrics)
+                ) {
+                  yaxisConfig.push({
+                    labels: {
+                      style: {
+                        fontSize: "11px",
+                      },
+                    },
+                  });
+                }
+
+                // Правая ось - создаем только если есть и левые, и правые метрики
+                if (hasBothAxes && hasRightAxisMetrics) {
+                  yaxisConfig.push({
+                    labels: {
+                      style: {
+                        fontSize: "11px",
+                      },
+                      offsetX: -5, // Смещаем метки ближе к графику
+                    },
+                    axisBorder: {
+                      offsetX: -10, // Смещаем ось ближе к графику
+                    },
+                    axisTicks: {
+                      offsetX: -10, // Смещаем тики ближе к графику
+                    },
+                    opposite: true,
+                  });
+                }
+
+                return yaxisConfig.length > 0
+                  ? yaxisConfig
+                  : [
+                      {
+                        labels: {
+                          style: {
+                            fontSize: "11px",
+                          },
+                        },
+                      },
+                    ];
+              }
+
+              return {
+                labels: {
+                  style: {
+                    fontSize: "11px",
+                  },
                 },
-              },
-            },
+              };
+            })(),
             grid: {
               padding: {
                 top: dates.length <= 7 ? 5 : 10, // Для малого количества дней уменьшаем верхний отступ
-                right: 10,
+                right: 10, // Минимальный отступ справа
                 left: gridLeftPadding, // Используем динамический отступ слева для предотвращения обрезания первой метки
                 bottom: gridBottomPadding, // Оптимизированный padding для меток (минимальный для малого количества дней)
               },
@@ -1226,11 +1480,13 @@ const BigChart = ({
     allowMultipleMetrics,
     metricSettings,
     location.pathname,
+    useIndependentYAxes,
   ]);
 
   const series = getCurrentActiveCharts().map((chartType) => ({
     name: chartType,
     data: allChartData[chartType] || [],
+    ...(useIndependentYAxes && { yAxisIndex: getYAxisIndex(chartType) }),
   }));
 
   // max-w-[1020px] max-lg:max-w-[672px] max-sm:max-w-[350px] max-h-[554px] max-lg:max-h-[404px] max-sm:max-h-[418px]

@@ -32,7 +32,6 @@ const Selected = ({
         } cursor-pointer w-[100%] h-[30px] flex justify-center items-center border border-[#DDE4F3] bg-[#F7F9FD] px-[8px] 
         rounded-[4px] focus:outline-none appearance-none font-normal text-sm leading-[15px] text-[#1F2A44] tracking-[0%] align-middle
         transition-all duration-300 ease-in-out
-        font-family: Geist
         font-style: Regular
         leading-trim: NONE
         ${isSelectForFilter ? "" : "!text-[12px] text-[#6C7A99]"}       

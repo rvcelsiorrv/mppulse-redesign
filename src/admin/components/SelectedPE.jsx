@@ -83,7 +83,6 @@ const SelectedPE = ({ data }) => {
         }}
         className={`truncate pr-[30px] cursor-pointer w-[200px] h-[36px] flex justify-center items-center rounded-[8px] border border-[#DDE4F3] bg-white px-[8px] 
         focus:outline-none appearance-none font-normal text-sm leading-[15px] tracking-[0%] align-middle
-        font-family: Geist
         font-style: Regular
         leading-trim: NONE
       max-[480px]:w-full max-[480px]:h-[28px]

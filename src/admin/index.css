@@ -18,7 +18,7 @@
 
 .admin-root,
 .admin-root * {
-  font-family: "Geist", sans-serif !important;
+  font-family: "Roboto Flex", sans-serif !important;
 }
 .ant-select-dropdown.hidden {
   display: none !important;
@@ -245,7 +245,7 @@ body {
   border-radius: 8px !important;
   text-shadow: none !important;
   padding: 5px 10px 5px 10px !important;
-  font-family: "Geist", sans-serif !important;
+  font-family: "Roboto Flex", sans-serif !important;
 }
 
 .driver-popover-prev-btn:hover {
@@ -261,9 +261,9 @@ body {
   border: none !important;
   color: white !important;
   padding: 5px 10px 5px 10px !important;
-  font-family: "Geist", sans-serif !important;
+  font-family: "Roboto Flex", sans-serif !important;
 }
 
 .driver-popover-description {
-  font-family: "Geist", sans-serif !important;
+  font-family: "Roboto Flex", sans-serif !important;
 }

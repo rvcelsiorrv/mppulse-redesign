@@ -31,7 +31,7 @@ const Button = ({
     >
       <p
         style={{ fontSize: fontSize }}
-        className="font-normal text-sm leading-[100%] tracking-[0%] text-center align-middle font-family: Geist
+        className="font-normal text-sm leading-[100%] tracking-[0%] text-center align-middle
         font-style: Regular
         text-leading-trim: NONE"
       >

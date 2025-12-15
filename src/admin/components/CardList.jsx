@@ -475,7 +475,7 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
 
       {/* Сетка карточек */}
       <div
-        className="grid w-full max-w-[1368px]  gap-[12px] 
+        className="grid w-full max-w-[1368px]  gap-[24px] 
       grid-cols-[repeat(auto-fit,minmax(300px,1fr))]
       max-[1187px]:grid-cols-3
       max-[1024px]:grid-cols-2

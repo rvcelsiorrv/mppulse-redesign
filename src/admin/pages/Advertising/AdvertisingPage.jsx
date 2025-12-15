@@ -258,7 +258,7 @@ export const AdvertisingPage = () => {
         loading={loading}
         error={error}
       />
-      {/* <BestTargetClustersTable /> */}
+      <BestTargetClustersTable />
     </main>
   );
 };

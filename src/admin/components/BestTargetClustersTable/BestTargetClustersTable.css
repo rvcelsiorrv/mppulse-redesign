@@ -12,3 +12,20 @@
 .best-target-clusters-select .ant-select-selector {
   border-color: #d9d9d9 !important;
 }
+
+/* Минимальная высота для таблицы */
+.best-target-clusters-table-wrapper .data-table-container {
+  min-height: 250px;
+}
+
+.best-target-clusters-table-wrapper .data-table-wrapper {
+  min-height: 250px;
+}
+
+/* Одинаковая ширина для всех столбцов */
+.best-target-clusters-table-wrapper .data-table th,
+.best-target-clusters-table-wrapper .data-table td {
+  width: 188px !important;
+  min-width: 188px !important;
+  max-width: 188px !important;
+}

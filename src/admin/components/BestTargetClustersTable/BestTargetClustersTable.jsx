@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Select, Spin } from "antd";
+import React, { useState, useEffect, useRef, useMemo, useContext } from "react";
+import { Select, Spin, Tooltip } from "antd";
 import { CardBody } from "../CardBody/CardBody";
 import DataTable from "../DataTable/DataTable";
 import axios from "axios";
@@ -9,6 +9,8 @@ import {
   setCollapseState,
   COLLAPSE_KEYS,
 } from "../../utils/collapseState";
+import { ShopContext } from "../../providers/ShopContext";
+import { useArticles } from "../../providers/ArticlesContext";
 import "./BestTargetClustersTable.css";
 
 const formatLocaleNumber = (value, { defaultValue = 0, options } = {}) => {
@@ -23,6 +25,22 @@ const formatLocaleNumber = (value, { defaultValue = 0, options } = {}) => {
 
 const BestTargetClustersTable = () => {
   const STORAGE_KEY = "best-target-clusters-selected-categories";
+  const { selectedShop } = useContext(ShopContext);
+  const { selectedArticles } = useArticles();
+
+  // Получаем user_id из localStorage
+  const [userId, setUserId] = useState(() => {
+    try {
+      const storedUserInfo = localStorage.getItem("userInfo");
+      if (storedUserInfo) {
+        const parsed = JSON.parse(storedUserInfo);
+        return parsed?.id ?? null;
+      }
+    } catch (error) {
+      return null;
+    }
+    return null;
+  });
 
   // Загружаем выбранные категории из localStorage при инициализации
   const loadSelectedCategories = () => {
@@ -51,10 +69,6 @@ const BestTargetClustersTable = () => {
   const [tableData, setTableData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
-  const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [isCollapsed, setIsCollapsed] = useState(() =>
     getCollapseState(COLLAPSE_KEYS.BEST_TARGET_CLUSTERS_TABLE, false)
   );
@@ -133,12 +147,25 @@ const BestTargetClustersTable = () => {
     };
   }, [searchValue]);
 
-  // Загрузка данных таблицы после выбора категорий
+  // Обновляем userId при изменении userInfo в localStorage
   useEffect(() => {
-    if (!selectedCategories || selectedCategories.length === 0) {
+    try {
+      const storedUserInfo = localStorage.getItem("userInfo");
+      if (storedUserInfo) {
+        const parsed = JSON.parse(storedUserInfo);
+        setUserId(parsed?.id ?? null);
+      } else {
+        setUserId(null);
+      }
+    } catch (error) {
+      setUserId(null);
+    }
+  }, []);
+
+  // Загрузка данных таблицы
+  useEffect(() => {
+    if (!userId) {
       setTableData([]);
-      setTotalItems(0);
-      setTotalPages(1);
       return;
     }
 
@@ -150,14 +177,59 @@ const BestTargetClustersTable = () => {
           import.meta.env.VITE_BASE_URL
         }/v1/keyword-adv/get_data`;
 
-        // Формируем параметры для массива категорий
-        // subject передается как массив - каждая категория будет отдельным параметром
-        // Например: ?subject=шкаф&subject=игрушки&current_page=1&per_page=25
+        // Формируем параметры: всегда user_id и shop_id
         const params = {
-          subject: selectedCategories, // Массив выбранных категорий
-          current_page: currentPage,
-          per_page: pageSize,
+          user_id: userId,
+          shop_id: selectedShop,
         };
+
+        // Приоритеты:
+        // 1. Если выбраны категории в поиске - передаем только subject (не передаем product_ids)
+        // 2. Если категории не выбраны, но выбраны артикулы - передаем только product_ids (не передаем subject)
+        // 3. Если ничего не выбрано - не передаем ни subject, ни product_ids
+
+        if (selectedCategories && selectedCategories.length > 0) {
+          // Приоритет 1: выбраны категории - передаем только subject
+          params.subject = selectedCategories; // Массив выбранных категорий
+        } else {
+          // Приоритет 2: категории не выбраны - проверяем артикулы
+          // Сначала проверяем контекст, затем localStorage как fallback
+          let articlesToUse = [];
+
+          if (selectedArticles && selectedArticles.length > 0) {
+            // Используем артикулы из контекста
+            articlesToUse = selectedArticles;
+          } else {
+            // Fallback: проверяем localStorage
+            const storageKey = `selectedArticles_${
+              selectedShop || "default"
+            }_advertising`;
+            const savedArticlesData = localStorage.getItem(storageKey);
+
+            if (savedArticlesData) {
+              try {
+                const parsed = JSON.parse(savedArticlesData);
+                // Поддерживаем старый формат (только массив значений)
+                if (Array.isArray(parsed)) {
+                  articlesToUse = parsed;
+                } else if (parsed.values) {
+                  articlesToUse = parsed.values || [];
+                }
+              } catch (error) {
+                console.error(
+                  "Ошибка при парсинге данных из localStorage:",
+                  error
+                );
+              }
+            }
+          }
+
+          // Передаем product_ids только если есть артикулы
+          if (articlesToUse.length > 0) {
+            params.product_ids = articlesToUse;
+          }
+        }
+        // Приоритет 3: ничего не выбрано - не передаем ни subject, ни product_ids
 
         const response = await axios.get(baseUrl, {
           params: params,
@@ -182,30 +254,22 @@ const BestTargetClustersTable = () => {
           },
         });
 
-        // Обрабатываем новую структуру ответа с серверной пагинацией
+        // Обрабатываем новую структуру ответа
         let dataArray = [];
-        let responseTotalItems = 0;
-        let responseTotalPages = 1;
 
         if (
           response.data &&
           response.data.items &&
           Array.isArray(response.data.items)
         ) {
-          // Новая структура с пагинацией
+          // Новая структура с items
           dataArray = response.data.items;
-          responseTotalItems = response.data.total_items || 0;
-          responseTotalPages = response.data.total_pages || 1;
         } else if (Array.isArray(response.data)) {
           // Старая структура (массив) - для обратной совместимости
           dataArray = response.data;
-          responseTotalItems = response.data.length;
-          responseTotalPages = Math.ceil(responseTotalItems / pageSize) || 1;
         } else if (response.data && Array.isArray(response.data.data)) {
           // Альтернативная структура
           dataArray = response.data.data;
-          responseTotalItems = response.data.total || response.data.data.length;
-          responseTotalPages = Math.ceil(responseTotalItems / pageSize) || 1;
         }
 
         // Преобразуем данные для таблицы
@@ -215,8 +279,8 @@ const BestTargetClustersTable = () => {
           keywords: item.keywords || [],
           stats: item.stats || {},
           // Добавляем поля из stats для удобства отображения
-          to_card: item.stats?.to_card || 0,
-          to_cart: item.stats?.to_cart || 0,
+          conversion_to_cart: item.stats?.conversion_to_cart || 0,
+          conversion_to_order: item.stats?.conversion_to_order || 0,
           orders: item.stats?.orders || 0,
           frequency: item.stats?.frequency || 0,
           cr: item.stats?.cr || null,
@@ -225,8 +289,6 @@ const BestTargetClustersTable = () => {
         }));
 
         setTableData(formattedData);
-        setTotalItems(responseTotalItems);
-        setTotalPages(responseTotalPages);
       } catch (error) {
         console.error("Ошибка при загрузке данных таблицы:", error);
         showMessage(
@@ -234,15 +296,13 @@ const BestTargetClustersTable = () => {
           error?.response?.data?.message || "Не удалось загрузить данные"
         );
         setTableData([]);
-        setTotalItems(0);
-        setTotalPages(1);
       } finally {
         setLoading(false);
       }
     };
 
     fetchTableData();
-  }, [selectedCategories, currentPage, pageSize]);
+  }, [userId, selectedShop, selectedCategories, selectedArticles]);
 
   const handleSearchChange = (value) => {
     setSearchValue(value);
@@ -265,7 +325,6 @@ const BestTargetClustersTable = () => {
       );
     }
 
-    setCurrentPage(1); // Сбрасываем на первую страницу при изменении категорий
     setExpandedRows(new Set()); // Сбрасываем развернутые строки при смене категорий
     setSortConfig({ key: null, direction: null }); // Сбрасываем сортировку при изменении категорий
   };
@@ -354,8 +413,8 @@ const BestTargetClustersTable = () => {
           result.push({
             keyword: keyword.keyword || "",
             subject: keyword.subject || "",
-            to_card: keyword.to_card || 0,
-            to_cart: keyword.to_cart || 0,
+            conversion_to_cart: keyword.conversion_to_cart || 0,
+            conversion_to_order: keyword.conversion_to_order || 0,
             orders: keyword.orders || 0,
             frequency: keyword.frequency || 0,
             cr: keyword.cr || null,
@@ -374,8 +433,6 @@ const BestTargetClustersTable = () => {
   // Обработчик сортировки
   const handleSort = (columnKey, direction) => {
     setSortConfig({ key: columnKey, direction });
-    // Сбрасываем страницу на первую при сортировке
-    setCurrentPage(1);
   };
 
   // Определение колонок таблицы
@@ -383,9 +440,15 @@ const BestTargetClustersTable = () => {
     () => [
       {
         key: "cluster",
-        title: <div className="text-[12px] font-medium text-left">Кластер</div>,
+        title: (
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            Кластер
+          </div>
+        ),
+        tooltip:
+          "Кластеры, по которым в выдаче чаще всего преобладает выбранный предмет",
         sortable: false,
-        cellClassName: "text-left !px-4 min-w-[200px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isCluster = row.isCluster;
           const isExpanded = row.isExpanded;
@@ -394,47 +457,99 @@ const BestTargetClustersTable = () => {
           if (isCluster) {
             // Используем название кластера для отслеживания развернутых строк
             const clusterName = value || "";
+            const displayValue = clusterName || "-";
             return (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleRowExpand(clusterName);
-                  }}
-                  className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center flex-shrink-0"
-                  title={isExpanded ? "Свернуть" : "Развернуть"}
-                >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 12 12"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className={`transition-transform ${
-                      isExpanded ? "rotate-90" : ""
-                    }`}
+              <Tooltip
+                arrow={false}
+                color="white"
+                mouseEnterDelay={0}
+                overlayInnerStyle={{
+                  borderRadius: "2px",
+                  backgroundColor: "white",
+                  border: "1px solid #E3E8F5",
+                  padding: "10px 8px",
+                  boxShadow: "0px 4px 14px 0px rgba(63, 107, 232, 0.15)",
+                  zIndex: 9999,
+                }}
+                getPopupContainer={(triggerNode) => {
+                  const wrapper =
+                    triggerNode?.closest(".data-table-wrapper") ||
+                    document.querySelector(".data-table-wrapper");
+                  return wrapper || document.body;
+                }}
+                title={
+                  <div className="text-[12px] text-[#6C7A99] leading-[14px] tracking-[0%] text-center">
+                    {displayValue}
+                  </div>
+                }
+              >
+                <div className="flex items-center gap-2 w-full">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleRowExpand(clusterName);
+                    }}
+                    className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                    title={isExpanded ? "Свернуть" : "Развернуть"}
                   >
-                    <path
-                      d="M4.5 3L7.5 6L4.5 9"
-                      stroke="#6C7A99"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-                <div className="text-[12px] text-[#1F2A44] leading-[16px] font-medium">
-                  {value || "-"}
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className={`transition-transform ${
+                        isExpanded ? "rotate-90" : ""
+                      }`}
+                    >
+                      <path
+                        d="M4.5 3L7.5 6L4.5 9"
+                        stroke="#6C7A99"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <div className="text-[12px] text-[#1F2A44] leading-[16px] font-medium truncate max-w-full flex-1 min-w-0">
+                    {displayValue}
+                  </div>
                 </div>
-              </div>
+              </Tooltip>
             );
           } else {
             // Вложенная строка для keyword
+            const keywordValue = row.keyword || "-";
             return (
-              <div className="flex items-center gap-2 pl-6">
-                <div className="text-[12px] text-[#6C7A99] leading-[16px]">
-                  {row.keyword || "-"}
-                </div>
+              <div className="pl-6 w-full">
+                <Tooltip
+                  arrow={false}
+                  color="white"
+                  mouseEnterDelay={0}
+                  overlayInnerStyle={{
+                    borderRadius: "2px",
+                    backgroundColor: "white",
+                    border: "1px solid #E3E8F5",
+                    padding: "10px 8px",
+                    boxShadow: "0px 4px 14px 0px rgba(63, 107, 232, 0.15)",
+                    zIndex: 9999,
+                  }}
+                  getPopupContainer={(triggerNode) => {
+                    const wrapper =
+                      triggerNode?.closest(".data-table-wrapper") ||
+                      document.querySelector(".data-table-wrapper");
+                    return wrapper || document.body;
+                  }}
+                  title={
+                    <div className="text-[12px] text-[#6C7A99] leading-[14px] tracking-[0%] text-center">
+                      {keywordValue}
+                    </div>
+                  }
+                >
+                  <div className="text-[12px] text-[#6C7A99] leading-[16px] truncate max-w-full">
+                    {keywordValue}
+                  </div>
+                </Tooltip>
               </div>
             );
           }
@@ -443,50 +558,13 @@ const BestTargetClustersTable = () => {
       {
         key: "frequency",
         title: (
-          <div className="text-[12px] font-medium text-left">Частотность</div>
-        ),
-        sortable: true,
-        cellClassName: "text-left !px-4 min-w-[120px]",
-        render: (value, row) => {
-          const isKeyword = row.isKeyword;
-          return (
-            <span
-              className={`text-[12px] ${
-                isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
-              }`}
-            >
-              {formatLocaleNumber(value)}
-            </span>
-          );
-        },
-      },
-      {
-        key: "subject",
-        title: <div className="text-[12px] font-medium text-left">Предмет</div>,
-        sortable: false,
-        cellClassName: "text-left !px-4 min-w-[150px]",
-        render: (value, row) => {
-          const isKeyword = row.isKeyword;
-          return (
-            <span
-              className={`text-[12px] ${
-                isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
-              }`}
-            >
-              {value || "-"}
-            </span>
-          );
-        },
-      },
-      {
-        key: "to_card",
-        title: (
-          <div className="text-[12px] font-medium text-left">
-            Перешли в карточку
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            Частотность
           </div>
         ),
+        tooltip: "Частнотность кластера за месяц",
         sortable: true,
-        cellClassName: "text-left !px-4 min-w-[150px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isKeyword = row.isKeyword;
           return (
@@ -500,15 +578,79 @@ const BestTargetClustersTable = () => {
           );
         },
       },
+      // {
+      //   key: "subject",
+      //   title: <div className="text-[12px] font-medium text-left">Предмет</div>,
+      //   sortable: false,
+      //   cellClassName: "text-left !px-4 min-w-[150px]",
+      //   render: (value, row) => {
+      //     const isKeyword = row.isKeyword;
+      //     return (
+      //       <span
+      //         className={`text-[12px] ${
+      //           isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
+      //         }`}
+      //       >
+      //         {value || "-"}
+      //       </span>
+      //     );
+      //   },
+      // },
+      // {
+      //   key: "to_card",
+      //   title: (
+      //     <div className="text-[12px] font-medium text-left">
+      //       Перешли в карточку
+      //     </div>
+      //   ),
+      //   sortable: true,
+      //   cellClassName: "text-left !px-4 min-w-[150px]",
+      //   render: (value, row) => {
+      //     const isKeyword = row.isKeyword;
+      //     return (
+      //       <span
+      //         className={`text-[12px] ${
+      //           isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
+      //         }`}
+      //       >
+      //         {formatLocaleNumber(value)}
+      //       </span>
+      //     );
+      //   },
+      // },
+      // {
+      //   key: "to_cart",
+      //   title: (
+      //     <div className="text-[12px] font-medium text-left">
+      //       Добавили в корзину
+      //     </div>
+      //   ),
+      //   sortable: true,
+      //   cellClassName: "text-left !px-4 min-w-[150px]",
+      //   render: (value, row) => {
+      //     const isKeyword = row.isKeyword;
+      //     return (
+      //       <span
+      //         className={`text-[12px] ${
+      //           isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
+      //         }`}
+      //       >
+      //         {formatLocaleNumber(value)}
+      //       </span>
+      //     );
+      //   },
+      // },
       {
-        key: "to_cart",
+        key: "conversion_to_cart",
         title: (
-          <div className="text-[12px] font-medium text-left">
-            Добавили в корзину
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            Конверсия в корзину
           </div>
         ),
+        tooltip:
+          "Общая доля добавлений в корзину от всех переходов в карточки товаров по кластеру (Клик→Корзина)",
         sortable: true,
-        cellClassName: "text-left !px-4 min-w-[150px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isKeyword = row.isKeyword;
           return (
@@ -523,10 +665,16 @@ const BestTargetClustersTable = () => {
         },
       },
       {
-        key: "orders",
-        title: <div className="text-[12px] font-medium text-left">Заказы</div>,
+        key: "conversion_to_order",
+        title: (
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            Конверсия из корзины
+          </div>
+        ),
+        tooltip:
+          "Общая доля заказов от всех добавлений в корзину по кластеру (Корзина→Заказ)",
         sortable: true,
-        cellClassName: "text-left !px-4 min-w-[120px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isKeyword = row.isKeyword;
           return (
@@ -540,11 +688,35 @@ const BestTargetClustersTable = () => {
           );
         },
       },
+      // {
+      //   key: "orders",
+      //   title: <div className="text-[12px] font-medium text-left">Заказы</div>,
+      //   sortable: true,
+      //   cellClassName: "text-left !px-4 min-w-[120px]",
+      //   render: (value, row) => {
+      //     const isKeyword = row.isKeyword;
+      //     return (
+      //       <span
+      //         className={`text-[12px] ${
+      //           isKeyword ? "text-[#9CA3AF]" : "text-[#6C7A99]"
+      //         }`}
+      //       >
+      //         {formatLocaleNumber(value)}
+      //       </span>
+      //     );
+      //   },
+      // },
       {
         key: "cr",
-        title: <div className="text-[12px] font-medium text-left">CR, %</div>,
+        title: (
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            CR, %
+          </div>
+        ),
+        tooltip:
+          "Общая конверсия кластера из перехода в заказ — доля заказов от количества переходов в карточки товаров по кластеру (Переход→Заказ)",
         sortable: true,
-        cellClassName: "text-left !px-4 min-w-[100px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isKeyword = row.isKeyword;
           if (value === null || value === undefined) {
@@ -574,9 +746,15 @@ const BestTargetClustersTable = () => {
       },
       {
         key: "cok",
-        title: <div className="text-[12px] font-medium text-left">COK, %</div>,
+        title: (
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            COK, %
+          </div>
+        ),
+        tooltip:
+          "Среднее открытие карточек на пользователя — среднее число открытий карточек на одного пользователя по кластеру",
         sortable: true,
-        cellClassName: "text-left !px-4 min-w-[100px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isKeyword = row.isKeyword;
           if (value === null || value === undefined) {
@@ -606,9 +784,15 @@ const BestTargetClustersTable = () => {
       },
       {
         key: "rating",
-        title: <div className="text-[12px] font-medium text-left">Рейтинг</div>,
+        title: (
+          <div className="!text-left !flex !items-center !justify-start min-h-[32px] text-[12px] font-medium">
+            Рейтинг
+          </div>
+        ),
+        tooltip:
+          "Итоговая оценка кластера на основе CR и СОК (чем выше оба показателя, тем выше рейтинг)",
         sortable: true,
-        cellClassName: "text-left !px-4 min-w-[120px]",
+        cellClassName: "text-left !px-4 !w-[120px]",
         render: (value, row) => {
           const isKeyword = row.isKeyword;
           if (value === null || value === undefined) {
@@ -637,27 +821,6 @@ const BestTargetClustersTable = () => {
       },
     ],
     []
-  );
-
-  // Конфигурация серверной пагинации
-  const paginationConfig = useMemo(
-    () => ({
-      currentPage,
-      itemsPerPage: pageSize,
-      totalItems: totalItems,
-      totalPages: totalPages,
-      serverSide: true,
-      onPageChange: (page) => {
-        setCurrentPage(page);
-        setExpandedRows(new Set()); // Сбрасываем развернутые строки при смене страницы
-      },
-      onItemsPerPageChange: (value) => {
-        setPageSize(value);
-        setCurrentPage(1);
-        setExpandedRows(new Set()); // Сбрасываем развернутые строки при изменении размера страницы
-      },
-    }),
-    [currentPage, pageSize, totalItems, totalPages]
   );
 
   return (
@@ -732,26 +895,20 @@ const BestTargetClustersTable = () => {
       </div>
       {!isCollapsed && (
         <div className="flex flex-col gap-4">
-          {!selectedCategories || selectedCategories.length === 0 ? (
-            <div className="flex items-center justify-center py-12 border border-[#e3e8f5] rounded-[8px] min-h-[250px]">
-              <p className="text-[16px] text-[#6C7A99] font-light">
-                Выберите предмет в поиске
-              </p>
-            </div>
-          ) : (
+          <div className="best-target-clusters-table-wrapper">
             <DataTable
-              isDashboardTable={true}
               data={flattenedData}
               columns={columns}
               loading={loading}
-              pagination={paginationConfig}
-              height="400px"
+              // height="400px"
+              dynamicHeight={true}
+              maxHeight="550px"
               titleCentered={false}
-              clientSideSort={false}
+              clientSideSort={true}
               sortState={sortConfig}
               onSort={handleSort}
             />
-          )}
+          </div>
         </div>
       )}
     </CardBody>

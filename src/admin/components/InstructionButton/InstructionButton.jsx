@@ -150,10 +150,8 @@ const InstructionButton = ({ className = "", style = {} }) => {
       setIsLoading(true);
       try {
         const token = localStorage.getItem("authToken");
-        const baseUrl = import.meta.env.VITE_BASE_URL || "";
-        const endpoint = baseUrl
-          ? `${baseUrl.replace(/\/$/, "")}/v1/faq`
-          : "/v1/faq";
+        const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+        const endpoint = `${baseUrl.replace(/\/$/, "")}/v1/faq`;
 
         const response = await axios.get(endpoint, {
           params: {

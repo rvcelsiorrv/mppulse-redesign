@@ -20,7 +20,7 @@ const ForgotPasswordForm = () => {
   const [newPasswordInvalid, setNewPasswordInvalid] = useState(false);
   const [guardChecking, setGuardChecking] = useState(true);
 
-  const BASE = import.meta.env.VITE_BASE_URL;
+  const BASE = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
   const FORGOT_PASSWORD_GUARD =
     String(
       import.meta.env.VITE_FORGOT_PASSWORD_GUARD || "false"
@@ -73,7 +73,7 @@ const ForgotPasswordForm = () => {
       const userData = JSON.parse(telegramData);
 
       // Отправляем данные на API
-      const response = await axios.post("/api/v1/auth", userData, {
+      const response = await axios.post(`${BASE}/v1/auth`, userData, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -166,7 +166,7 @@ const ForgotPasswordForm = () => {
             setLoading(true);
             try {
               const response = await axios.post(
-                "/api/v1/auth/confirm_email?recovery=true",
+                `${BASE}/v1/auth/confirm_email?recovery=true`,
                 {
                   login: email,
                 }
@@ -208,7 +208,7 @@ const ForgotPasswordForm = () => {
             setLoading(true);
             try {
               const response = await axios.post(
-                `/api/v1/auth/confirm_email?recovery=true&code=${encodeURIComponent(
+                `${BASE}/v1/auth/confirm_email?recovery=true&code=${encodeURIComponent(
                   code
                 )}`,
                 { login: email }
@@ -378,7 +378,7 @@ const ForgotPasswordForm = () => {
             setLoading(true);
             try {
               const response = await axios.post(
-                `/api/v1/auth/password_recovery?guard_hash=${encodeURIComponent(
+                `${BASE}/v1/auth/password_recovery?guard_hash=${encodeURIComponent(
                   guardHash
                 )}`,
                 { login: email, password: newPassword }

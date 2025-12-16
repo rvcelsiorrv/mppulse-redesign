@@ -55,7 +55,8 @@ const LoginForm = () => {
       const userData = JSON.parse(telegramData);
 
       // Отправляем данные на API
-      const response = await axios.post("/api/v1/auth", userData, {
+      const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+      const response = await axios.post(`${baseUrl}/v1/auth`, userData, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -128,8 +129,9 @@ const LoginForm = () => {
     }
     setLoading(true);
     try {
+      const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
       const response = await axios.post(
-        "/api/v1/auth",
+        `${baseUrl}/v1/auth`,
         { login: email, password },
         { headers: { "Content-Type": "application/json" } }
       );

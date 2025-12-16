@@ -61,7 +61,8 @@ const RegisterForm = () => {
       const userData = JSON.parse(telegramData);
 
       // Отправляем данные на API
-      const response = await axios.post("/api/v1/auth", userData, {
+      const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+      const response = await axios.post(`${baseUrl}/v1/auth`, userData, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -144,8 +145,9 @@ const RegisterForm = () => {
             setEmailInvalid(false);
             setLoading(true);
             try {
+              const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
               const response = await axios.post(
-                "/api/v1/auth/confirm_email?recovery=false",
+                `${baseUrl}/v1/auth/confirm_email?recovery=false`,
                 {
                   login: email,
                 }
@@ -188,8 +190,9 @@ const RegisterForm = () => {
             if (code.length !== 6) return;
             setLoading(true);
             try {
+              const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
               const response = await axios.post(
-                `/api/v1/auth/confirm_email?recovery=false&code=${encodeURIComponent(
+                `${baseUrl}/v1/auth/confirm_email?recovery=false&code=${encodeURIComponent(
                   code
                 )}`,
                 { login: email }
@@ -297,8 +300,9 @@ const RegisterForm = () => {
             setPasswordInvalid(false);
             setLoading(true);
             try {
+              const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
               await axios.post(
-                `/api/v1/auth/create_user?guard_hash=${encodeURIComponent(
+                `${baseUrl}/v1/auth/create_user?guard_hash=${encodeURIComponent(
                   guardHash
                 )}`,
                 { login: email, password }
@@ -306,7 +310,7 @@ const RegisterForm = () => {
 
               // авто-логин после успешной регистрации
               const response = await axios.post(
-                "/api/v1/auth",
+                `${baseUrl}/v1/auth`,
                 { login: email, password },
                 {
                   headers: { "Content-Type": "application/json" },

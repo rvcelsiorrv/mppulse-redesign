@@ -113,7 +113,7 @@ const shouldLogoutOn401 = (error) => {
 
 // Создаем настроенный экземпляр axios
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_BASE_URL || "",
+  baseURL: import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api",
   headers: {
     "Content-Type": "application/json",
   },

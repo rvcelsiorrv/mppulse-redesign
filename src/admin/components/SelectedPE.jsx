@@ -3,14 +3,6 @@ import { useContext, useState, useEffect } from "react";
 import { ShopContext } from "../providers/ShopContext.jsx";
 import { getShops } from "../api/getShops";
 
-const selectIconStyles = {
-  backgroundImage: "url('/shopIcon.svg')",
-  backgroundRepeat: "no-repeat",
-  backgroundPosition: "left 12px center",
-  backgroundSize: "18px 18px",
-  paddingLeft: "40px",
-};
-
 const SelectedPE = ({ data }) => {
   const [_, width] = useViewport();
   const { shops, selectedShop, setSelectedShop } = useContext(ShopContext);
@@ -74,14 +66,11 @@ const SelectedPE = ({ data }) => {
   };
 
   return (
-    <div className="relative">
+    <div className="relative flex items-center">
       <select
         value={selectedShop || (shops.length > 0 ? shops[0].id : "")}
         onChange={handleShopChange}
-        style={{
-          ...selectIconStyles,
-        }}
-        className={`truncate pr-[30px] cursor-pointer w-[200px] h-[36px] flex justify-center items-center rounded-[8px] border border-[#DDE4F3] bg-white px-[8px] 
+        className={`truncate pr-[30px] cursor-pointer w-[195px] h-[48px] flex justify-center items-center rounded-[8px] bg-[#F7F9FD] px-[18px] 
         focus:outline-none appearance-none font-normal text-sm leading-[15px] tracking-[0%] align-middle
         font-style: Regular
         leading-trim: NONE
@@ -106,16 +95,18 @@ const SelectedPE = ({ data }) => {
       </select>
       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
         <svg
-          className="h-4 w-4 text-gray-400"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
           fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
         >
+          <rect width="20" height="20" rx="4" fill="white" />
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
+            fill-rule="evenodd"
+            clip-rule="evenodd"
+            d="M14.6843 7.50314C14.8552 7.67399 14.8552 7.95101 14.6843 8.12186L10.3093 12.4968C10.1385 12.6677 9.86152 12.6677 9.69066 12.4968L5.31564 8.12186C5.14479 7.95101 5.14479 7.67399 5.31564 7.50314C5.48649 7.33229 5.76351 7.33229 5.93436 7.50314L10 11.5688L14.0657 7.50314C14.2365 7.33229 14.5135 7.33229 14.6843 7.50314Z"
+            fill="#6C7A99"
           />
         </svg>
       </div>

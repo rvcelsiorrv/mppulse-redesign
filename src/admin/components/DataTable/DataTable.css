@@ -102,14 +102,14 @@
 
 /* Заголовки столбцов */
 .data-table-th {
-  height: 32px;
+  height: 42px;
   line-height: 16px;
   padding: 0 16px;
   text-align: center;
   font-size: 14px;
   font-weight: 500;
-  color: #374151;
-  background-color: #f7f9fd;
+  color: #ffffff;
+  background-color: #293452;
   border-bottom: 1px solid #e3e8f5;
   user-select: none;
   white-space: nowrap; /* Предотвращаем перенос текста */
@@ -176,6 +176,11 @@
   border-bottom: 1px solid #e3e8f5;
   transition: background-color 0.15s ease-in-out;
   background-color: #ffffff;
+}
+
+/* Чередование цветов строк - каждая вторая строка */
+.data-table-row:nth-child(even) {
+  background-color: #f5f9fe;
 }
 
 .data-table-row:hover {
@@ -499,7 +504,7 @@
   width: 32px;
   height: 32px;
   border: 1px solid #e2e8f8;
-  background-color: #f7f9fd;
+  background-color: white !important;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
@@ -537,8 +542,8 @@
 }
 
 .pagination-page-active {
-  background-color: #3f6be8;
-  border-color: #3f6be8;
+  background-color: #1f2a44 !important;
+  border-color: #1f2a44 !important;
   color: white;
   font-weight: 500;
   font-size: 12px;
@@ -664,7 +669,7 @@
 
 /* Стили для закрепленных столбцов */
 .data-table-th-pinned {
-  background-color: #f7f9fd !important;
+  background-color: #293452 !important;
   /* border-right: 1px solid #e3e8f5; */
   box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1); /* Тень справа */
 }
@@ -673,6 +678,11 @@
   background-color: #ffffff;
   /* border-right: 1px solid #e3e8f5; */
   box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Чередование цветов для закрепленных ячеек */
+.data-table-row:nth-child(even) .data-table-td-pinned {
+  background-color: #f5f9fe;
 }
 
 .data-table-row:hover .data-table-td-pinned {

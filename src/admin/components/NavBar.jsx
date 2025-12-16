@@ -12,17 +12,8 @@ import { ExtendedDateRangePicker } from "./CustomRange/ExtendedDateRangePicker.j
 import { SHOP_PROTECTION_ENABLED } from "../config/shopProtection";
 import { cancelSubscription } from "../api/cancelSubscription";
 import { showMessage } from "../utils/notify";
-
-const buttons = [
-  { name: "Дашборд", width: "92px", height: "36px", route: "/" },
-  { name: "РНП", width: "57px", height: "36px", route: "/rnp" },
-  {
-    name: "Реклама",
-    width: "88px",
-    height: "36px",
-    route: "/advertising",
-  },
-];
+import { useWidgetSettings } from "../providers/WidgetSettingsContext";
+import CustomMultiSelectArticle from "./MultiSelectArticle/CustomMultiSelectArticle.jsx";
 
 const settingsButtons = [
   {
@@ -95,6 +86,7 @@ const NavBar = () => {
   const [userTariff, setUserTariff] = useState(null);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
+  const { openSettingsModal } = useWidgetSettings();
 
   // Функция загрузки данных о тарифе
   const fetchTariff = async () => {
@@ -181,11 +173,6 @@ const NavBar = () => {
       const activeButtonName =
         otherButtons.find((button) => button.route === currentRoute)?.name ||
         "Профиль";
-      setActiveButton(activeButtonName);
-    } else {
-      const activeButtonName =
-        buttons.find((button) => button.route === currentRoute)?.name ||
-        "Дашборд";
       setActiveButton(activeButtonName);
     }
   }, [location.pathname, hasShops]);
@@ -334,67 +321,61 @@ const NavBar = () => {
   };
 
   return (
-    <div className="w-full py-2.5 flex justify-center bg-[#F7F9FD] border-b border-[#DFE5F0]">
+    <div className="w-full h-[80px] flex justify-center bg-[#F7F9FD] border-b border-[#DFE5F0]">
       <div
         className={`w-full flex ${
           location.pathname.startsWith("/settings") &&
           "max-[1234px]:flex-col max-[1234px]:items-start max-[1234px]:gap-2"
         } items-center max-[980px]:items-start justify-between max-w-[1369px] max-2xl:px-[48px] max-md:px-[20px]`}
       >
-        <div className="flex items-center gap-[12px]">
-          {SHOP_PROTECTION_ENABLED && !hasShops
-            ? otherButtons.map((button) => (
-                <Button
-                  key={button.name}
-                  name={button.name}
-                  width={button.width}
-                  height={button.height}
-                  isHover={true}
-                  isActive={activeButton === button.name}
-                  onClick={() => handleNavigation(button)}
-                  id={button.id}
-                />
-              ))
-            : location.pathname.startsWith("/settings")
-            ? settingsButtons.map((button) => (
-                <Button
-                  key={button.name}
-                  name={button.name}
-                  width={button.width}
-                  height={button.height}
-                  adaptive={true}
-                  isHover={true}
-                  isActive={activeButton === button.name}
-                  onClick={() => handleNavigation(button)}
-                  className={`settings-button ${button.className}`}
-                />
-              ))
-            : location.pathname.startsWith("/other")
-            ? otherButtons.map((button) => (
-                <Button
-                  key={button.name}
-                  name={button.name}
-                  width={button.width}
-                  height={button.height}
-                  isHover={true}
-                  isActive={activeButton === button.name}
-                  onClick={() => handleNavigation(button)}
-                  id={button.id}
-                />
-              ))
-            : buttons.map((button) => (
-                <Button
-                  key={button.name}
-                  name={button.name}
-                  width={button.width}
-                  height={button.height}
-                  isHover={true}
-                  isActive={activeButton === button.name}
-                  onClick={() => handleNavigation(button)}
-                />
-              ))}
-        </div>
-        <div className="flex items-center gap-[12px]">
+        {(SHOP_PROTECTION_ENABLED && !hasShops) ||
+        location.pathname.startsWith("/settings") ||
+        location.pathname.startsWith("/other") ? (
+          <div className="flex items-center gap-[12px]">
+            {SHOP_PROTECTION_ENABLED && !hasShops
+              ? otherButtons.map((button) => (
+                  <Button
+                    key={button.name}
+                    name={button.name}
+                    width={button.width}
+                    height={button.height}
+                    isHover={true}
+                    isActive={activeButton === button.name}
+                    onClick={() => handleNavigation(button)}
+                    id={button.id}
+                  />
+                ))
+              : location.pathname.startsWith("/settings")
+              ? settingsButtons.map((button) => (
+                  <Button
+                    key={button.name}
+                    name={button.name}
+                    width={button.width}
+                    height={button.height}
+                    adaptive={true}
+                    isHover={true}
+                    isActive={activeButton === button.name}
+                    onClick={() => handleNavigation(button)}
+                    className={`settings-button ${button.className}`}
+                  />
+                ))
+              : location.pathname.startsWith("/other")
+              ? otherButtons.map((button) => (
+                  <Button
+                    key={button.name}
+                    name={button.name}
+                    width={button.width}
+                    height={button.height}
+                    isHover={true}
+                    isActive={activeButton === button.name}
+                    onClick={() => handleNavigation(button)}
+                    id={button.id}
+                  />
+                ))
+              : null}
+          </div>
+        ) : null}
+        <div className="flex w-full items-center">
           {/* {location.pathname.startsWith("/settings") && (
             <div className="w-full">
               <MultiSelectArticle
@@ -515,63 +496,26 @@ const NavBar = () => {
           {(!SHOP_PROTECTION_ENABLED || hasShops) &&
             !location.pathname.startsWith("/settings") &&
             !location.pathname.startsWith("/other") && (
-              <div className="flex max-[984px]:flex-col-reverse items-center gap-[12px]">
-                <div className="w-full">
-                  <MultiSelectArticle
-                    showPhotos={true}
-                    value={selectedArticles}
-                    width={"303px"}
-                    onChange={(values) => setSelectedArticles(values)}
-                    placeholder="Выберите артикулы"
-                    pageId={
-                      location.pathname === "/"
-                        ? "dashboard"
-                        : location.pathname === "/rnp"
-                        ? "rnp"
-                        : location.pathname === "/advertising"
-                        ? "advertising"
-                        : "default"
-                    }
-                  />
-                </div>
+              <div className="flex w-full max-[984px]:flex-col-reverse items-center gap-[12px]">
+                {/* <div className="w-full"> */}
+                <MultiSelectArticle
+                  showPhotos={true}
+                  value={selectedArticles}
+                  // width={"100%"}
+                  onChange={(values) => setSelectedArticles(values)}
+                  placeholder="Выберите артикулы"
+                  pageId={
+                    location.pathname === "/"
+                      ? "dashboard"
+                      : location.pathname === "/rnp"
+                      ? "rnp"
+                      : location.pathname === "/advertising"
+                      ? "advertising"
+                      : "default"
+                  }
+                />
+                {/* </div> */}
                 <div className="flex max-[984px]:w-full items-center gap-[6px]">
-                  {/* <CustomDateRangePicker
-                    date={{ from: dateRange[0]?.toDate() }}
-                    tempDateRange={{ from: tempDateFrom }}
-                    setTempDateRange={(range) => setTempDateFrom(range?.from)}
-                    fromTime={fromTime}
-                    setFromTime={setFromTime}
-                    toTime={toTime}
-                    setToTime={setToTime}
-                    isOpen={isOpenFrom}
-                    setIsOpen={setIsOpenFrom}
-                    defaultStartDate={dateRange[0]?.toDate() || new Date()}
-                    onSingleDateSelect={handleSelectFrom}
-                    onTodayClick={handleTodayFrom}
-                    setDate={setDateRange}
-                    singleMode={true}
-                    range="from"
-                    handleDateRangeReset={handleDateRangeReset}
-                  />
-                  <div className="bg-[#CCD6EA] w-[15px] h-[2px]"></div>
-                  <CustomDateRangePicker
-                    date={{ from: dateRange[1]?.toDate() }}
-                    tempDateRange={{ from: tempDateTo }}
-                    setTempDateRange={(range) => setTempDateTo(range?.from)}
-                    fromTime={fromTime}
-                    setFromTime={setFromTime}
-                    toTime={toTime}
-                    setToTime={setToTime}
-                    isOpen={isOpenTo}
-                    setIsOpen={setIsOpenTo}
-                    defaultStartDate={dateRange[1]?.toDate() || new Date()}
-                    singleMode={true}
-                    onSingleDateSelect={handleSelectTo}
-                    onTodayClick={handleTodayTo}
-                    setDate={setDateRange}
-                    range="to"
-                    handleDateRangeReset={handleDateRangeReset}
-                  /> */}
                   <ExtendedDateRangePicker
                     date={{
                       from: dateRange[0]?.toDate(),
@@ -591,7 +535,43 @@ const NavBar = () => {
                     setIsOpen={setIsOpen}
                     handleDateRangeReset={handleDateRangeReset}
                     disableFutureDates
+                    className="!w-[296px] !h-[48px]"
                   />
+                  {location.pathname === "/" && (
+                    <div
+                      className="!w-[171px] flex items-center justify-center gap-[10px] cursor-pointer bg-white rounded-[10px] h-[48px]"
+                      onClick={openSettingsModal}
+                    >
+                      <svg
+                        width="17"
+                        height="16"
+                        viewBox="0 0 17 16"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <circle cx="13.5" cy="3.5" r="3.5" fill="#3F6BE8" />
+                        <circle cx="3.5" cy="12.5" r="3" stroke="#6C7A99" />
+                        <rect
+                          y="3"
+                          width="8"
+                          height="1"
+                          rx="0.5"
+                          fill="#6C7A99"
+                        />
+                        <rect
+                          x="9"
+                          y="12"
+                          width="8"
+                          height="1"
+                          rx="0.5"
+                          fill="#6C7A99"
+                        />
+                      </svg>
+                      <p className="text-[14px] text-[#293452]">
+                        Фильтр виджетов
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

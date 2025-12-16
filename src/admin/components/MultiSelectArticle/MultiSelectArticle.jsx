@@ -979,7 +979,7 @@ const MultiSelectArticle = ({
                     }
                   : {
                       background: "#f0f0f0",
-                      border: "1px solid #d9d9d9",
+                      border: "none",
                       borderRadius: "4px",
                       padding: "4.5px 8px 3.5px 8px",
                       margin: "0px 2px",
@@ -987,7 +987,6 @@ const MultiSelectArticle = ({
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "4px",
-                      maxWidth: "250px",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -1013,11 +1012,11 @@ const MultiSelectArticle = ({
           );
         }}
         className={`
-        [&_.ant-select-selector]:!h-[36px]
+        [&_.ant-select-selector]:!h-[48px]
         ${
           singleSelect || useOperatingStyles
             ? "[&_.ant-select-selector]:!pt-0"
-            : "[&_.ant-select-selector]:!pt-[3px]"
+            : "[&_.ant-select-selector]:!pt-[9px]"
         }
         [&_.ant-select-selector]:!pr-[30px]
         [&_.ant-select-selector]:transition-all
@@ -1029,10 +1028,9 @@ const MultiSelectArticle = ({
                 ${
                   useOperatingStyles
                     ? "[&_.ant-select-selector]:!border-[#DDE4F3] [&_.ant-select-selector]:!rounded-[4px]"
-                    : "[&_.ant-select-selector]:!border-[#CCD6EA] [&_.ant-select-selector]:!rounded-[8px]"
+                    : "[&_.ant-select-selector]:!border-none [&_.ant-select-selector]:!rounded-[8px]"
                 }
         [&_.ant-select-selection-item]:!items-center
-        [&_.ant-select-selection-item]:!max-w-[250px]
         [&_.ant-select-selection-item]:!overflow-hidden
         [&_.ant-select-selection-item]:!text-ellipsis
         [&_.ant-select-selection-item]:!whitespace-nowrap

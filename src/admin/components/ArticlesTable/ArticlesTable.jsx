@@ -745,32 +745,32 @@ export const ArticlesTable = ({ startDate, endDate }) => {
           isCollapsed ? "mb-0" : "mb-[15px]"
         }`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-[18px]">
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
+            className="py-1 transition-colors cursor-pointer flex items-center justify-center"
             title={isCollapsed ? "Развернуть таблицу" : "Свернуть таблицу"}
           >
             <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
+              width="32"
+              height="32"
+              viewBox="0 0 32 32"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               className={`transition-transform ${
                 isCollapsed ? "rotate-180" : ""
               }`}
             >
+              <circle cx="16" cy="16" r="16" fill="#293452" />
               <path
-                d="M4 6L8 10L12 6"
-                stroke="#6C7A99"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M20.4968 18.1219C20.6677 17.951 20.6677 17.674 20.4968 17.5031L16.1218 13.1282C15.951 12.9573 15.674 12.9573 15.5032 13.1282L11.1281 17.5031C10.9573 17.674 10.9573 17.951 11.1281 18.1219C11.299 18.2927 11.576 18.2927 11.7469 18.1219L15.8125 14.0562L19.8782 18.1219C20.049 18.2927 20.326 18.2927 20.4968 18.1219Z"
+                fill="white"
               />
             </svg>
           </button>
-          <div className="text-[#1F2A44] text-[14px] font-bold leading-[20.3px]">
+          <div className="text-[#1F2A44] text-[20px] font-medium leading-[20.3px]">
             По артикулам
           </div>
           {/* {!isCollapsed && (
@@ -801,16 +801,102 @@ export const ArticlesTable = ({ startDate, endDate }) => {
           )} */}
         </div>
         {!isCollapsed && (
-          <div className="flex gap-2 max-[445px]:w-full">
-            <Button
-              name="Настройка таблицы"
+          <div className="flex items-center gap-4 max-[445px]:w-full bg-[#f5f8fb] py-[9.5px] px-[16px] rounded-[10px]">
+            {/* <div
+              className="cursor-pointer flex items-center gap-2"
+              onClick={handleDownloadExcel}
+            >
+              <svg
+                width="20"
+                height="16"
+                viewBox="0 0 20 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <g clip-path="url(#clip0_1_234)">
+                  <path
+                    d="M13.2139 0.756903H4.93691C4.40568 0.756903 3.97336 1.18813 3.97336 1.72078V15.0109C3.97336 15.0289 3.97336 15.0489 3.97612 15.0661C3.97889 15.1117 3.98373 15.1572 3.99411 15.2C3.55141 15.1144 3.21525 14.7232 3.21525 14.254L3.21387 0.963882C3.21387 0.43123 3.64618 0 4.17742 0H12.5153L13.2139 0.756903Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M16.5125 3.50107L13.1283 0.0400235C13.1017 0.0128891 13.0678 0 13.0311 0H4.34891C3.72233 0 3.21387 0.47892 3.21387 1.07181V14.1384C3.21387 14.679 3.64023 15.1281 4.19335 15.2C4.17751 15.1579 4.16454 15.1132 4.15662 15.0684C4.14582 15.0263 4.14078 14.9816 4.1379 14.9368C3.75835 14.8473 3.47675 14.5223 3.47675 14.1377L3.47747 1.07183C3.47747 0.615292 3.86998 0.248296 4.34965 0.248296H12.9728L13.5785 0.868315H13.8205L16.5465 3.65713L16.5472 3.58522C16.5472 3.55266 16.5334 3.52278 16.5125 3.50107Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M16.2462 15.9999H5.18308C4.55646 15.9999 4.04796 15.5193 4.04796 14.9288L4.04724 1.87113C4.04724 1.28137 4.55574 0.800049 5.18236 0.800049H13.8644C13.9011 0.800049 13.9357 0.814963 13.9616 0.840045L17.346 4.29874C17.3669 4.32111 17.3806 4.35094 17.3806 4.3828V14.929C17.3813 15.5187 16.8728 16 16.2462 16L16.2462 15.9999ZM5.18308 1.04749C4.70122 1.04749 4.31084 1.41694 4.31084 1.87046V14.9281C4.31084 15.3816 4.7005 15.7511 5.18308 15.7511H16.2462C16.7281 15.7511 17.1185 15.3816 17.1185 14.9281L17.1178 4.43159L13.8067 1.04752L5.18308 1.04749Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M16.5472 4.00005L13.9334 3.96805C13.5338 3.96366 13.2139 3.67194 13.2139 3.31437L13.2573 0.800049L16.5472 4.00005Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M17.2314 4.80002L14.1945 4.76271C13.6534 4.75759 13.2139 4.35304 13.2139 3.86655L13.2642 0.931517C13.2642 0.878112 13.3032 0.826905 13.3593 0.808615C13.4162 0.789595 13.482 0.802763 13.5234 0.842998L17.3409 4.57546C17.3823 4.6157 17.3913 4.67202 17.3677 4.71958C17.3442 4.77079 17.2907 4.80002 17.2314 4.80002ZM13.556 1.27094L13.5113 3.86869C13.5113 4.20813 13.82 4.49197 14.2002 4.49491L16.8894 4.5271L13.556 1.27094Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M13.1368 8.95723L10.7067 12.5874C10.5174 12.8709 10.0789 12.8709 9.88956 12.5874L7.45662 8.95723C7.25234 8.6524 7.48386 8.25136 7.86518 8.25136H8.764V4.45788C8.764 4.20537 8.98054 4 9.24677 4H11.3433C11.6095 4 11.8261 4.20537 11.8261 4.45788V8.2507H12.7249C13.1116 8.2507 13.3432 8.65242 13.1368 8.95723Z"
+                    fill="#6C7A99"
+                  />
+                </g>
+                <defs>
+                  <clipPath id="clip0_1_234">
+                    <rect width="20" height="16" fill="white" />
+                  </clipPath>
+                </defs>
+              </svg>
+              <p className="text-[14px] font-light text-[#293452]">
+                Скачать <span className="text-[#6C7A99]">(xls)</span>
+              </p>
+            </div>
+            <div className="bg-[#CDD4E5] h-[27px] w-[1px]"></div> */}
+            <div
+              className="py-[3px] flex items-center gap-[10px] cursor-pointer"
               onClick={handleSettingsClick}
-              className="max-[445px]:w-full w-[160px]"
-              height="36px"
-              fontSize="12px"
-              isHover={true}
-              isActive={false}
-            />
+            >
+              <svg
+                width="17"
+                height="16"
+                viewBox="0 0 17 16"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="13.5" cy="3.5" r="3.5" fill="#3F6BE8" />
+                <circle cx="3.5" cy="12.5" r="3" stroke="#6C7A99" />
+                <rect y="3" width="8" height="1" rx="0.5" fill="#6C7A99" />
+                <rect
+                  x="9"
+                  y="12"
+                  width="8"
+                  height="1"
+                  rx="0.5"
+                  fill="#6C7A99"
+                />
+              </svg>
+              <p className="text-[14px] font-light text-[#293452]">
+                Фильтр таблицы
+              </p>
+            </div>
+            {/* <Button
+                      name="Настройка таблицы"
+                      onClick={() => setIsSettingsOpen(true)}
+                      className="max-[445px]:w-full w-[160px]"
+                      height="36px"
+                      fontSize="12px"
+                      isHover={true}
+                      isActive={false}
+                    /> */}
+            {/* <Button
+                      name={
+                        isPinningEnabled ? "Открепить столбцы" : "Закрепить столбцы"
+                      }
+                      className="w-[160px] max-[445px]:w-full"
+                      height="36px"
+                      fontSize="12px"
+                      isHover={true}
+                      isActive={isPinningEnabled}
+                      onClick={handlePinningToggle}
+                    /> */}
           </div>
         )}
       </div>

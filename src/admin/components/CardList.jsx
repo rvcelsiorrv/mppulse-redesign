@@ -1,4 +1,4 @@
-import { useEffect, useState, useContext, useRef } from "react";
+import { useEffect, useState, useContext, useRef, useCallback } from "react";
 import { ShopContext } from "../providers/ShopContext.jsx";
 import Card from "./Card";
 import axios from "axios";
@@ -6,6 +6,7 @@ import { Skeleton } from "antd";
 import WidgetSettingsModal from "./WidgetSettingsModal/WidgetSettingsModal";
 import { useWidgetConfig } from "../hooks/use-widget-config";
 import { showMessage } from "../utils/notify";
+import { useWidgetSettings } from "../providers/WidgetSettingsContext";
 
 const CardList = ({ selectedArticle, startDate, endDate }) => {
   const [cardData, setCardData] = useState([]);
@@ -18,6 +19,7 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
     useWidgetConfig();
 
   const { selectedShop } = useContext(ShopContext);
+  const { setOpenModalFn } = useWidgetSettings();
 
   // Храним предыдущие параметры для сравнения
   const prevParamsRef = useRef("");
@@ -389,7 +391,7 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
   };
 
   // Получаем виджеты для настроек в той же последовательности, что и на дашборде
-  const getWidgetsForSettings = () => {
+  const getWidgetsForSettings = useCallback(() => {
     // Если пришли серверные настройки — используем их порядок и видимость
     if (
       serverDashboardSettings &&
@@ -431,48 +433,21 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
       .filter((widget) => widget.available);
 
     return widgets;
-  };
+  }, [availableWidgets, serverDashboardSettings, getAllWidgets]);
+
+  // Предоставляем функцию открытия модалки в контекст
+  useEffect(() => {
+    const openModal = () => {
+      const widgets = getWidgetsForSettings();
+      if (widgets.length > 0) {
+        setIsSettingsModalOpen(true);
+      }
+    };
+    setOpenModalFn(() => openModal);
+  }, [getWidgetsForSettings, setOpenModalFn]);
 
   return (
     <div className="w-full flex flex-col items-center my-6 mx-auto">
-      {/* Кнопка настроек виджетов */}
-      <div className="w-full max-w-[1368px] flex justify-end mb-4">
-        <button
-          onClick={() => {
-            const widgets = getWidgetsForSettings();
-            if (widgets.length > 0) {
-              setIsSettingsModalOpen(true);
-            } else {
-            }
-          }}
-          className="max-[768px]:w-full max-[768px]:justify-center cursor-pointer flex items-center gap-1 px-4 py-2 bg-white text-[#1F2A44] border border-[#CCD6EA] text-[14px] rounded-lg hover:bg-[#3F6BE8] hover:text-white transition-colors"
-        >
-          <svg
-            width="18"
-            height="18"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-          >
-            <path
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-              d="M14 21h-4l-.551-2.48a6.991 6.991 0 0 1-1.819-1.05l-2.424.763-2-3.464 1.872-1.718a7.055 7.055 0 0 1 0-2.1L3.206 9.232l2-3.464 2.424.763A6.992 6.992 0 0 1 9.45 5.48L10 3h4l.551 2.48a6.992 6.992 0 0 1 1.819 1.05l2.424-.763 2 3.464-1.872 1.718a7.05 7.05 0 0 1 0 2.1l1.872 1.718-2 3.464-2.424-.763a6.99 6.99 0 0 1-1.819 1.052L14 21z"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="3"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-          </svg>
-          Настройка виджетов
-        </button>
-      </div>
-
       {/* Сетка карточек */}
       <div
         className="grid w-full max-w-[1368px]  gap-[24px] 

@@ -1507,34 +1507,34 @@ const BigChart = ({
             : "pt-5 max-sm:pt-[12px] max-sm:justify-between"
         } ${collapsed ? "" : "pb-0"} max-[500px]:flex-col`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-[18px]">
           {onToggleCollapse && (
             <button
               onClick={onToggleCollapse}
-              className="p-1 hover:bg-[#E9EEF5] rounded-[4px] transition-colors cursor-pointer flex items-center justify-center"
+              className="py-1 transition-colors cursor-pointer flex items-center justify-center"
               title={collapsed ? "Развернуть графики" : "Свернуть графики"}
             >
               <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
+                width="32"
+                height="32"
+                viewBox="0 0 32 32"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
                 className={`transition-transform ${
                   collapsed ? "rotate-180" : ""
                 }`}
               >
+                <circle cx="16" cy="16" r="16" fill="#293452" />
                 <path
-                  d="M4 6L8 10L12 6"
-                  stroke="#6C7A99"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M20.4968 18.1219C20.6677 17.951 20.6677 17.674 20.4968 17.5031L16.1218 13.1282C15.951 12.9573 15.674 12.9573 15.5032 13.1282L11.1281 17.5031C10.9573 17.674 10.9573 17.951 11.1281 18.1219C11.299 18.2927 11.576 18.2927 11.7469 18.1219L15.8125 14.0562L19.8782 18.1219C20.049 18.2927 20.326 18.2927 20.4968 18.1219Z"
+                  fill="white"
                 />
               </svg>
             </button>
           )}
-          <span className="text-[14px] font-bold">
+          <span className="text-[#1F2A44] text-[20px] font-medium leading-[20.3px]">
             {allowMultipleMetrics
               ? getCurrentActiveCharts().length === 1
                 ? chartTitleMapping[getCurrentActiveCharts()[0]]

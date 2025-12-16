@@ -14,13 +14,20 @@ import { cancelSubscription } from "../api/cancelSubscription";
 import { showMessage } from "../utils/notify";
 
 const buttons = [
-  { name: "Дашборд", width: "126px", height: "36px", route: "/" },
-  { name: "РНП", width: "79px", height: "36px", route: "/rnp" },
+  {
+    name: "Дашборд",
+    width: "126px",
+    height: "36px",
+    route: "/",
+    icon: "dashboard",
+  },
+  { name: "РНП", width: "79px", height: "36px", route: "/rnp", icon: "rnp" },
   {
     name: "Реклама",
     width: "121px",
     height: "36px",
     route: "/advertising",
+    icon: "advertising",
   },
 ];
 
@@ -392,6 +399,7 @@ const NavBarMobil = () => {
                 isHover={true}
                 isActive={activeButton === button.name}
                 onClick={() => handleNavigation(button)}
+                icon={button.icon}
               />
             ))
           )}

@@ -550,37 +550,37 @@ const DataTable = ({
                         {column.title}{" "}
                         {column.sortable && (
                           <span className="data-table-sort-icon">
-                            <div className="flex flex-col gap-[4px]">
-                              <svg
-                                width="10"
-                                height="6"
-                                viewBox="0 0 10 6"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 14 14"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <g clip-path="url(#clip0_1_33)">
                                 <path
-                                  d="M1.00012 5L5.00012 1L9.00012 5"
-                                  stroke="#6C7A99"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
+                                  d="M10.1391 13.7293L6.27802 9.86818L6.72139 9.4248L10.1391 12.8425L13.5567 9.4248L14.0001 9.86818L10.1391 13.7293Z"
+                                  fill="white"
                                 />
-                              </svg>
-                              <svg
-                                width="10"
-                                height="6"
-                                viewBox="0 0 10 6"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                                className="rotate-180"
-                              >
                                 <path
-                                  d="M1.00012 5L5.00012 1L9.00012 5"
-                                  stroke="#6C7A99"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
+                                  d="M9.82513 0.729858H10.4529V13.286H9.82513V0.729858Z"
+                                  fill="white"
                                 />
-                              </svg>
-                            </div>
+                                <path
+                                  d="M7.27855 4.59084L3.86096 1.17326L0.443378 4.59084L0 4.14746L3.86096 0.286499L7.72193 4.14746L7.27855 4.59084Z"
+                                  fill="white"
+                                />
+                                <path
+                                  d="M3.54712 0.729858H4.17488V13.286H3.54712V0.729858Z"
+                                  fill="white"
+                                />
+                              </g>
+                              <defs>
+                                <clipPath id="clip0_1_33">
+                                  <rect width="14" height="14" fill="white" />
+                                </clipPath>
+                              </defs>
+                            </svg>
                           </span>
                         )}
                       </span>
@@ -610,37 +610,37 @@ const DataTable = ({
                         {column.title}{" "}
                         {column.sortable && (
                           <span className="data-table-sort-icon">
-                            <div className="flex flex-col gap-[4px]">
-                              <svg
-                                width="10"
-                                height="6"
-                                viewBox="0 0 10 6"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 14 14"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <g clip-path="url(#clip0_1_33)">
                                 <path
-                                  d="M1.00012 5L5.00012 1L9.00012 5"
-                                  stroke="#6C7A99"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
+                                  d="M10.1391 13.7293L6.27802 9.86818L6.72139 9.4248L10.1391 12.8425L13.5567 9.4248L14.0001 9.86818L10.1391 13.7293Z"
+                                  fill="white"
                                 />
-                              </svg>
-                              <svg
-                                width="10"
-                                height="6"
-                                viewBox="0 0 10 6"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                                className="rotate-180"
-                              >
                                 <path
-                                  d="M1.00012 5L5.00012 1L9.00012 5"
-                                  stroke="#6C7A99"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
+                                  d="M9.82513 0.729858H10.4529V13.286H9.82513V0.729858Z"
+                                  fill="white"
                                 />
-                              </svg>
-                            </div>
+                                <path
+                                  d="M7.27855 4.59084L3.86096 1.17326L0.443378 4.59084L0 4.14746L3.86096 0.286499L7.72193 4.14746L7.27855 4.59084Z"
+                                  fill="white"
+                                />
+                                <path
+                                  d="M3.54712 0.729858H4.17488V13.286H3.54712V0.729858Z"
+                                  fill="white"
+                                />
+                              </g>
+                              <defs>
+                                <clipPath id="clip0_1_33">
+                                  <rect width="14" height="14" fill="white" />
+                                </clipPath>
+                              </defs>
+                            </svg>
                           </span>
                         )}
                       </span>
@@ -859,7 +859,7 @@ const DataTable = ({
 
     return (
       <div
-        className={`pagination-container !p-0 !flex !items-start ${
+        className={`pagination-container !p-0 !flex !items-center ${
           isDashboardTable ? "mt-4" : "mt-6 mb-10"
         }`}
       >
@@ -869,35 +869,59 @@ const DataTable = ({
           <div className="pagination-info !text-[#6C7A99] !text-[12px] pl-1 tracking-[0.25px] h-[22px] !flex !items-center !justify-start">
             {!smScreen && "Отображается"} {endItem} товаров из {totalItems}
           </div>
-          {/* {actionButtons && mdScreen && (
-            <div className="flex items-center gap-3">
-              <Button
-                name="Сохранить"
-                width="124px"
-                height="36px"
-                isHover={true}
-                isActive={true}
-              />
-              <Button
-                name="Отмена"
-                width="124px"
-                height="36px"
-                isHover={true}
-                isActive={false}
-              />
-            </div>
-          )} */}
         </div>
+        <div className="pagination-navigation">
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="pagination-nav"
+          >
+            <svg
+              width="6"
+              height="10"
+              viewBox="0 0 6 10"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4.99982 8.99994L0.999817 4.99994L4.99982 0.999939"
+                stroke="#6C7A99"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
 
+          {renderPageNumbers()}
+
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="pagination-nav rotate-180"
+          >
+            <svg
+              width="6"
+              height="10"
+              viewBox="0 0 6 10"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4.99982 8.99994L0.999817 4.99994L4.99982 0.999939"
+                stroke="#6C7A99"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
         <div
           className={`pagination-controls flex flex-col !items-end !justify-end ${
             isDashboardTable ? `!gap-3` : "!gap-9"
           }`}
         >
           <div className="pagination-items-per-page !gap-3">
-            <span className="!text-[#6C7A99] !text-[12px]">
-              {!smScreen ? "Показывать на странице..." : "Показывать по..."}
-            </span>
+            <span className="!text-[#6C7A99] !text-[12px]">Показать по</span>
             <select
               value={itemsPerPage}
               onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
@@ -909,52 +933,6 @@ const DataTable = ({
               <option value={50}>50</option>
               <option value={100}>100</option>
             </select>
-          </div>
-
-          <div className="pagination-navigation">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="pagination-nav"
-            >
-              <svg
-                width="6"
-                height="10"
-                viewBox="0 0 6 10"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M4.99982 8.99994L0.999817 4.99994L4.99982 0.999939"
-                  stroke="#6C7A99"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-
-            {renderPageNumbers()}
-
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="pagination-nav rotate-180"
-            >
-              <svg
-                width="6"
-                height="10"
-                viewBox="0 0 6 10"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M4.99982 8.99994L0.999817 4.99994L4.99982 0.999939"
-                  stroke="#6C7A99"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
           </div>
         </div>
       </div>
@@ -1026,37 +1004,41 @@ const DataTable = ({
                               {column.title}{" "}
                               {column.sortable && (
                                 <span className="data-table-sort-icon">
-                                  <div className="flex flex-col gap-[4px]">
-                                    <svg
-                                      width="10"
-                                      height="6"
-                                      viewBox="0 0 10 6"
-                                      fill="none"
-                                      xmlns="http://www.w3.org/2000/svg"
-                                    >
+                                  <svg
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 14 14"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                  >
+                                    <g clip-path="url(#clip0_1_33)">
                                       <path
-                                        d="M1.00012 5L5.00012 1L9.00012 5"
-                                        stroke="#6C7A99"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
+                                        d="M10.1391 13.7293L6.27802 9.86818L6.72139 9.4248L10.1391 12.8425L13.5567 9.4248L14.0001 9.86818L10.1391 13.7293Z"
+                                        fill="white"
                                       />
-                                    </svg>
-                                    <svg
-                                      width="10"
-                                      height="6"
-                                      viewBox="0 0 10 6"
-                                      fill="none"
-                                      xmlns="http://www.w3.org/2000/svg"
-                                      className="rotate-180"
-                                    >
                                       <path
-                                        d="M1.00012 5L5.00012 1L9.00012 5"
-                                        stroke="#6C7A99"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
+                                        d="M9.82513 0.729858H10.4529V13.286H9.82513V0.729858Z"
+                                        fill="white"
                                       />
-                                    </svg>
-                                  </div>
+                                      <path
+                                        d="M7.27855 4.59084L3.86096 1.17326L0.443378 4.59084L0 4.14746L3.86096 0.286499L7.72193 4.14746L7.27855 4.59084Z"
+                                        fill="white"
+                                      />
+                                      <path
+                                        d="M3.54712 0.729858H4.17488V13.286H3.54712V0.729858Z"
+                                        fill="white"
+                                      />
+                                    </g>
+                                    <defs>
+                                      <clipPath id="clip0_1_33">
+                                        <rect
+                                          width="14"
+                                          height="14"
+                                          fill="white"
+                                        />
+                                      </clipPath>
+                                    </defs>
+                                  </svg>
                                 </span>
                               )}
                             </span>
@@ -1193,37 +1175,41 @@ const DataTable = ({
                             {column.title}{" "}
                             {column.sortable && (
                               <span className="data-table-sort-icon">
-                                <div className="flex flex-col gap-[4px]">
-                                  <svg
-                                    width="10"
-                                    height="6"
-                                    viewBox="0 0 10 6"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                  >
+                                <svg
+                                  width="14"
+                                  height="14"
+                                  viewBox="0 0 14 14"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <g clip-path="url(#clip0_1_33)">
                                     <path
-                                      d="M1.00012 5L5.00012 1L9.00012 5"
-                                      stroke="#6C7A99"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
+                                      d="M10.1391 13.7293L6.27802 9.86818L6.72139 9.4248L10.1391 12.8425L13.5567 9.4248L14.0001 9.86818L10.1391 13.7293Z"
+                                      fill="white"
                                     />
-                                  </svg>
-                                  <svg
-                                    width="10"
-                                    height="6"
-                                    viewBox="0 0 10 6"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="rotate-180"
-                                  >
                                     <path
-                                      d="M1.00012 5L5.00012 1L9.00012 5"
-                                      stroke="#6C7A99"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
+                                      d="M9.82513 0.729858H10.4529V13.286H9.82513V0.729858Z"
+                                      fill="white"
                                     />
-                                  </svg>
-                                </div>
+                                    <path
+                                      d="M7.27855 4.59084L3.86096 1.17326L0.443378 4.59084L0 4.14746L3.86096 0.286499L7.72193 4.14746L7.27855 4.59084Z"
+                                      fill="white"
+                                    />
+                                    <path
+                                      d="M3.54712 0.729858H4.17488V13.286H3.54712V0.729858Z"
+                                      fill="white"
+                                    />
+                                  </g>
+                                  <defs>
+                                    <clipPath id="clip0_1_33">
+                                      <rect
+                                        width="14"
+                                        height="14"
+                                        fill="white"
+                                      />
+                                    </clipPath>
+                                  </defs>
+                                </svg>
                               </span>
                             )}
                           </span>

@@ -6,6 +6,7 @@ import { useViewport } from "../../hooks/use-viewport";
 import { useState, useEffect } from "react";
 import TariffExpiredModal from "../TariffExpiredModal/TariffExpiredModal";
 import NoShopModal from "../NoShopModal/NoShopModal";
+import { WidgetSettingsProvider } from "../../providers/WidgetSettingsContext";
 
 const Layout = () => {
   const [_, width] = useViewport();
@@ -55,15 +56,17 @@ const Layout = () => {
   const isPaymentPage = location.pathname.includes("/other/payment");
 
   return (
-    <div className="relative">
-      {!isPaymentPage && <Header />}
-      {!isPaymentPage && (width <= 710 ? <NavBarMobil /> : <NavBar />)}
+    <WidgetSettingsProvider>
+      <div className="relative">
+        {!isPaymentPage && <Header />}
+        {!isPaymentPage && (width <= 710 ? <NavBarMobil /> : <NavBar />)}
 
-      <Outlet />
+        <Outlet />
 
-      <TariffExpiredModal isOpen={shouldShowTariffModal} />
-      {/* <NoShopModal isOpen={shouldShowShopModal} /> */}
-    </div>
+        <TariffExpiredModal isOpen={shouldShowTariffModal} />
+        {/* <NoShopModal isOpen={shouldShowShopModal} /> */}
+      </div>
+    </WidgetSettingsProvider>
   );
 };
 

@@ -50,6 +50,7 @@ const BigChart = ({
   const [error, setError] = useState(null);
   const [noData, setNoData] = useState(false);
   const [userId, setUserId] = useState(null);
+  const [selectedPeriod, setSelectedPeriod] = useState("Месяц");
   // Таймер для дебаунсинга
   const debounceTimerRef = useRef(null);
 
@@ -267,11 +268,19 @@ const BigChart = ({
     "Чистая прибыль, ₽": "Динамика чистой прибыли",
   };
 
+  // Преобразуем hex цвет в rgba с заданной прозрачностью
+  const hexToRgba = (hex, alpha) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  };
+
   // Маппинг цветов для каждого типа графика
   const chartColorsMapping = {
-    Прибыль: "#36A2EB", // Синий
-    Продажи: "#4BC0C0", // Бирюзовый
-    Заказы: "#FFCE56", // Желтый
+    Прибыль: "#3A65E6", // Синий
+    Продажи: "#A365E6", // Фиолетовый
+    Заказы: "#65CDE6", // Голубой/Cyan
     Реклама: "#FF6384", // Розовый
     ДРР: "#9966FF", // Фиолетовый
     // Метрики для РНП
@@ -402,6 +411,82 @@ const BigChart = ({
 
     // Форматируем в dd.mm.yyyy
     return `${day}.${month}.${year}`;
+  };
+
+  // Функция для форматирования даты в формат "DD месяц YYYY" (русский формат)
+  const formatDateToRussian = (dateString) => {
+    // Проверяем, что dateString является строкой
+    if (!dateString || typeof dateString !== "string") {
+      return "";
+    }
+
+    // Парсим дату в формате YYYY-MM-DD
+    const parts = dateString.split("-");
+    if (parts.length !== 3) {
+      return "";
+    }
+
+    const [year, month, day] = parts;
+
+    // Массив названий месяцев на русском языке
+    const monthNames = [
+      "января",
+      "февраля",
+      "марта",
+      "апреля",
+      "мая",
+      "июня",
+      "июля",
+      "августа",
+      "сентября",
+      "октября",
+      "ноября",
+      "декабря",
+    ];
+
+    const monthIndex = parseInt(month, 10) - 1;
+    const monthName = monthNames[monthIndex] || "";
+
+    // Форматируем в "DD месяц YYYY"
+    return `${day} ${monthName} ${year}`;
+  };
+
+  // Функция для форматирования даты в формат "dd MMM" (например, "09 дек")
+  const formatDateToDDMMM = (dateString) => {
+    // Проверяем, что dateString является строкой
+    if (!dateString || typeof dateString !== "string") {
+      return "";
+    }
+
+    // Парсим дату в формате YYYY-MM-DD
+    const parts = dateString.split("-");
+    if (parts.length !== 3) {
+      return "";
+    }
+
+    const [year, month, day] = parts;
+
+    // Массив сокращенных названий месяцев на русском языке
+    const monthNamesShort = [
+      "янв",
+      "фев",
+      "мар",
+      "апр",
+      "май",
+      "июн",
+      "июл",
+      "авг",
+      "сен",
+      "окт",
+      "ноя",
+      "дек",
+    ];
+
+    const monthIndex = parseInt(month, 10) - 1;
+    const monthName = monthNamesShort[monthIndex] || "";
+
+    // Форматируем в "dd MMM"
+    return `${day} ${monthName}`;
   };
 
   // Функция для получения данных с сервера
@@ -961,7 +1046,7 @@ const BigChart = ({
         custom: function ({ series, seriesIndex, dataPointIndex, w }) {
           // Получаем дату из массива dates по индексу точки
           const date = dates[dataPointIndex];
-          const formattedDate = date || ""; // Используем дату как есть без форматирования
+          const formattedDate = formatDateToRussian(date) || ""; // Форматируем дату в русский формат
 
           const currentActiveCharts = getCurrentActiveCharts();
 
@@ -989,17 +1074,37 @@ const BigChart = ({
                   .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
               }
 
+              // Создаем эффект гало для кружочка
+              const haloColor = hexToRgba(color, 0.24);
+
               return `
             <div style="display: flex; align-items: center; gap: 6px; margin-top: ${
               index > 0 ? "4px" : "0"
             };">
               <div style="
-                width: 8px;
-                height: 8px;
-                background: ${color};
-                border-radius: 50%;
-              "></div>
-              <span>${chartType}: ${displayValue} ${unit}</span>
+                position: relative;
+                width: 12px;
+                height: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              ">
+                <div style="
+                  position: absolute;
+                  width: 12px;
+                  height: 12px;
+                  background: ${haloColor};
+                  border-radius: 50%;
+                "></div>
+                <div style="
+                  position: absolute;
+                  width: 6px;
+                  height: 6px;
+                  background: ${color};
+                  border-radius: 50%;
+                "></div>
+              </div>
+              <span style="color: #E0E0E0;">${chartType}: ${displayValue} ${unit}</span>
             </div>
           `;
             })
@@ -1007,13 +1112,14 @@ const BigChart = ({
 
           return `
           <div style="
-            background: #f8f9fa;
-            padding: 8px 12px;
+            background: #293452;
+            padding: 22px;
             font-size: 12px;
-            color: #495057;
+            color: #ffffff;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
           ">
-            <div style="margin-bottom: 4px; font-weight: 500;">${formattedDate}</div>
+            <div style="margin-bottom: 4px; font-weight: 500; color: #FFFFFF;">${formattedDate}</div>
             ${metricRows}
           </div>
         `;
@@ -1074,15 +1180,15 @@ const BigChart = ({
 
             // Если для малого количества дней (<= 7), показываем все даты
             if (dates.length <= 7) {
-              result = dateValue;
+              result = formatDateToDDMMM(dateValue);
             }
             // Всегда показываем первую и последнюю дату
             else if (index === 0 || index === dates.length - 1) {
-              result = dateValue;
+              result = formatDateToDDMMM(dateValue);
             }
             // Показываем метку только если индекс кратен labelStep
             else if (index !== -1 && index % labelStep === 0) {
-              result = dateValue;
+              result = formatDateToDDMMM(dateValue);
             }
             // Возвращаем пустую строку для меток, которые не должны отображаться
             else {
@@ -1365,15 +1471,15 @@ const BigChart = ({
 
                   // Если для малого количества дней (<= 7), показываем все даты
                   if (dates.length <= 7) {
-                    result = dateValue;
+                    result = formatDateToDDMMM(dateValue);
                   }
                   // Всегда показываем первую и последнюю дату
                   else if (index === 0 || index === dates.length - 1) {
-                    result = dateValue;
+                    result = formatDateToDDMMM(dateValue);
                   }
                   // Показываем метку только если индекс кратен labelStep
                   else if (index !== -1 && index % labelStep === 0) {
-                    result = dateValue;
+                    result = formatDateToDDMMM(dateValue);
                   }
                   // Возвращаем пустую строку для меток, которые не должны отображаться
                   else {
@@ -1501,138 +1607,293 @@ const BigChart = ({
     >
       <div
         ref={headerRef}
-        className={`flex justify-between px-5 items-center max-sm:gap-y-[14px] max-sm:justify-between w-full shrink-0 ${
+        className={`flex justify-between px-8 items-center max-sm:gap-y-[14px] max-sm:justify-between w-full shrink-0 ${
           collapsed
-            ? "py-5 max-sm:justify-between items-start"
-            : "pt-5 max-sm:pt-[12px] max-sm:justify-between"
+            ? "py-8 max-sm:justify-between items-start"
+            : "pt-8 max-sm:pt-[12px] max-sm:justify-between"
         } ${collapsed ? "" : "pb-0"} max-[500px]:flex-col`}
       >
-        <div className="flex items-center gap-[18px]">
-          {onToggleCollapse && (
-            <button
-              onClick={onToggleCollapse}
-              className="py-1 transition-colors cursor-pointer flex items-center justify-center"
-              title={collapsed ? "Развернуть графики" : "Свернуть графики"}
-            >
-              <svg
-                width="32"
-                height="32"
-                viewBox="0 0 32 32"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className={`transition-transform ${
-                  collapsed ? "rotate-180" : ""
+        <div className="flex items-center justify-between w-full">
+          <div className="flex items-center gap-[18px]">
+            {onToggleCollapse && (
+              <button
+                onClick={onToggleCollapse}
+                className="py-1 transition-colors cursor-pointer flex items-center justify-center"
+                title={collapsed ? "Развернуть графики" : "Свернуть графики"}
+              >
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className={`transition-transform ${
+                    collapsed ? "rotate-180" : ""
+                  }`}
+                >
+                  <circle cx="16" cy="16" r="16" fill="#293452" />
+                  <path
+                    fill-rule="evenodd"
+                    clip-rule="evenodd"
+                    d="M20.4968 18.1219C20.6677 17.951 20.6677 17.674 20.4968 17.5031L16.1218 13.1282C15.951 12.9573 15.674 12.9573 15.5032 13.1282L11.1281 17.5031C10.9573 17.674 10.9573 17.951 11.1281 18.1219C11.299 18.2927 11.576 18.2927 11.7469 18.1219L15.8125 14.0562L19.8782 18.1219C20.049 18.2927 20.326 18.2927 20.4968 18.1219Z"
+                    fill="white"
+                  />
+                </svg>
+              </button>
+            )}
+            <span className="text-[#1F2A44] text-[20px] font-medium leading-[20.3px]">
+              {allowMultipleMetrics
+                ? getCurrentActiveCharts().length === 1
+                  ? chartTitleMapping[getCurrentActiveCharts()[0]]
+                  : "Динамика метрик"
+                : chartTitleMapping[activeChart]}
+            </span>
+          </div>
+          <div>
+            {!collapsed &&
+              !location.pathname.includes("/advertising") &&
+              !location.pathname.includes("/rnp") && (
+                <div className="flex gap-[20px] max-sm:gap-[12px] items-center">
+                  {/* Toggle для Прибыль */}
+                  <div className="flex items-center gap-[10px]">
+                    <div
+                      className="relative flex items-center justify-center"
+                      style={{
+                        width: "18px",
+                        height: "18px",
+                      }}
+                    >
+                      <div
+                        className="absolute rounded-full"
+                        style={{
+                          width: "18px",
+                          height: "18px",
+                          backgroundColor: hexToRgba(
+                            chartColorsMapping["Прибыль"],
+                            0.24
+                          ),
+                        }}
+                      />
+                      <div
+                        className="absolute rounded-full"
+                        style={{
+                          width: "12px",
+                          height: "12px",
+                          backgroundColor: chartColorsMapping["Прибыль"],
+                        }}
+                      />
+                    </div>
+                    <span className="text-[16px] text-[#1F2A44] font-light">
+                      Прибыль
+                    </span>
+                    <button
+                      onClick={() =>
+                        allowMultipleMetrics
+                          ? toggleChart("Прибыль")
+                          : setActiveChartSingle("Прибыль")
+                      }
+                      className={`relative w-[28px] h-[16px] rounded-full transition-all duration-300 ease-out ${
+                        getCurrentActiveCharts().includes("Прибыль")
+                          ? "bg-[#3F6BE8]"
+                          : "bg-[#F5F9FE]"
+                      } cursor-pointer`}
+                    >
+                      <div
+                        className={`absolute top-[2px] w-[12px] h-[12px] rounded-full transition-all duration-300 ease-out ${
+                          getCurrentActiveCharts().includes("Прибыль")
+                            ? "translate-x-[14px] bg-white"
+                            : "translate-x-[2px] bg-[#6C7A99]"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {/* Toggle для Продажи */}
+                  <div className="flex items-center gap-[10px]">
+                    <div
+                      className="relative flex items-center justify-center"
+                      style={{
+                        width: "18px",
+                        height: "18px",
+                      }}
+                    >
+                      <div
+                        className="absolute rounded-full"
+                        style={{
+                          width: "18px",
+                          height: "18px",
+                          backgroundColor: hexToRgba(
+                            chartColorsMapping["Продажи"],
+                            0.24
+                          ),
+                        }}
+                      />
+                      <div
+                        className="absolute rounded-full"
+                        style={{
+                          width: "12px",
+                          height: "12px",
+                          backgroundColor: chartColorsMapping["Продажи"],
+                        }}
+                      />
+                    </div>
+                    <span className="text-[16px] text-[#1F2A44] font-light">
+                      Продажи
+                    </span>
+                    <button
+                      onClick={() =>
+                        allowMultipleMetrics
+                          ? toggleChart("Продажи")
+                          : setActiveChartSingle("Продажи")
+                      }
+                      className={`relative w-[28px] h-[16px] rounded-full transition-all duration-300 ease-out ${
+                        getCurrentActiveCharts().includes("Продажи")
+                          ? "bg-[#3F6BE8]"
+                          : "bg-[#F5F9FE]"
+                      } cursor-pointer`}
+                    >
+                      <div
+                        className={`absolute top-[2px] w-[12px] h-[12px] rounded-full transition-all duration-300 ease-out ${
+                          getCurrentActiveCharts().includes("Продажи")
+                            ? "translate-x-[14px] bg-white"
+                            : "translate-x-[2px] bg-[#6C7A99]"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {/* Toggle для Заказы */}
+                  <div className="flex items-center gap-[10px]">
+                    <div
+                      className="relative flex items-center justify-center"
+                      style={{
+                        width: "18px",
+                        height: "18px",
+                      }}
+                    >
+                      <div
+                        className="absolute rounded-full"
+                        style={{
+                          width: "18px",
+                          height: "18px",
+                          backgroundColor: hexToRgba(
+                            chartColorsMapping["Заказы"],
+                            0.24
+                          ),
+                        }}
+                      />
+                      <div
+                        className="absolute rounded-full"
+                        style={{
+                          width: "12px",
+                          height: "12px",
+                          backgroundColor: chartColorsMapping["Заказы"],
+                        }}
+                      />
+                    </div>
+                    <span className="text-[16px] text-[#1F2A44] font-light">
+                      Заказы
+                    </span>
+                    <button
+                      onClick={() =>
+                        allowMultipleMetrics
+                          ? toggleChart("Заказы")
+                          : setActiveChartSingle("Заказы")
+                      }
+                      className={`relative w-[28px] h-[16px] rounded-full transition-all duration-300 ease-out ${
+                        getCurrentActiveCharts().includes("Заказы")
+                          ? "bg-[#3F6BE8]"
+                          : "bg-[#F5F9FE]"
+                      } cursor-pointer`}
+                    >
+                      <div
+                        className={`absolute top-[2px] w-[12px] h-[12px] rounded-full transition-all duration-300 ease-out ${
+                          getCurrentActiveCharts().includes("Заказы")
+                            ? "translate-x-[14px] bg-white"
+                            : "translate-x-[2px] bg-[#6C7A99]"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
+            {!collapsed && location.pathname.includes("/rnp") && (
+              <div className="max-[500px]:w-full flex gap-[12px] max-sm:gap-[7px] flex-wrap items-center">
+                <button
+                  onClick={() => setIsMetricSettingsOpen(true)}
+                  className="max-[500px]:w-full px-3 py-[6px] h-[36px] flex justify-center items-center text-[12px] bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8] hover:bg-[#3F6BE8] hover:text-white rounded-[8px] border cursor-pointer"
+                  title="Настройка метрик"
+                >
+                  Настройка метрик
+                </button>
+              </div>
+            )}
+            {!collapsed && location.pathname.includes("/advertising") && (
+              <div className="flex gap-[12px] max-sm:gap-[7px] max-[500px]:w-full">
+                <button
+                  onClick={() =>
+                    allowMultipleMetrics
+                      ? toggleChart("Реклама")
+                      : setActiveChartSingle("Реклама")
+                  }
+                  className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                    getCurrentActiveCharts().includes("Реклама")
+                      ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                      : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+                  } rounded-[8px] border  cursor-pointer`}
+                >
+                  Реклама
+                </button>
+                <button
+                  onClick={() =>
+                    allowMultipleMetrics
+                      ? toggleChart("ДРР")
+                      : setActiveChartSingle("ДРР")
+                  }
+                  className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
+                    getCurrentActiveCharts().includes("ДРР")
+                      ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
+                      : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
+                  } rounded-[8px] border  cursor-pointer`}
+                >
+                  ДРР
+                </button>
+              </div>
+            )}
+          </div>
+          {!collapsed && (
+            <div className="flex bg-[#f5f9fe] rounded-[6px] overflow-hidden opacity-40 pointer-events-none">
+              <div
+                onClick={() => setSelectedPeriod("Месяц")}
+                className={`transition-all duration-300 px-4 h-[32px] flex items-center justify-center text-[14px] font-light flex-1 text-center cursor-pointer ${
+                  selectedPeriod === "Месяц"
+                    ? "bg-[#293452] text-white rounded-[6px]"
+                    : "bg-[#f5f9fe] text-[#293452]"
                 }`}
               >
-                <circle cx="16" cy="16" r="16" fill="#293452" />
-                <path
-                  fill-rule="evenodd"
-                  clip-rule="evenodd"
-                  d="M20.4968 18.1219C20.6677 17.951 20.6677 17.674 20.4968 17.5031L16.1218 13.1282C15.951 12.9573 15.674 12.9573 15.5032 13.1282L11.1281 17.5031C10.9573 17.674 10.9573 17.951 11.1281 18.1219C11.299 18.2927 11.576 18.2927 11.7469 18.1219L15.8125 14.0562L19.8782 18.1219C20.049 18.2927 20.326 18.2927 20.4968 18.1219Z"
-                  fill="white"
-                />
-              </svg>
-            </button>
-          )}
-          <span className="text-[#1F2A44] text-[20px] font-medium leading-[20.3px]">
-            {allowMultipleMetrics
-              ? getCurrentActiveCharts().length === 1
-                ? chartTitleMapping[getCurrentActiveCharts()[0]]
-                : "Динамика метрик"
-              : chartTitleMapping[activeChart]}
-          </span>
-        </div>
-        {!collapsed &&
-          !location.pathname.includes("/advertising") &&
-          !location.pathname.includes("/rnp") && (
-            <div className="flex gap-[12px] max-sm:gap-[7px] max-[500px]:w-full">
-              <button
-                onClick={() =>
-                  allowMultipleMetrics
-                    ? toggleChart("Прибыль")
-                    : setActiveChartSingle("Прибыль")
-                }
-                className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                  getCurrentActiveCharts().includes("Прибыль")
-                    ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                    : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-                } rounded-[8px] border  cursor-pointer`}
+                Месяц
+              </div>
+              <div
+                onClick={() => setSelectedPeriod("Неделя")}
+                className={`transition-all duration-300 px-4 h-[32px] flex items-center justify-center text-[14px] font-light flex-1 text-center cursor-pointer ${
+                  selectedPeriod === "Неделя"
+                    ? "bg-[#293452] text-white rounded-[6px]"
+                    : "bg-[#f5f9fe] text-[#293452]"
+                }`}
               >
-                Прибыль
-              </button>
-              <button
-                onClick={() =>
-                  allowMultipleMetrics
-                    ? toggleChart("Продажи")
-                    : setActiveChartSingle("Продажи")
-                }
-                className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                  getCurrentActiveCharts().includes("Продажи")
-                    ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                    : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-                } rounded-[8px] border  cursor-pointer`}
+                Неделя
+              </div>
+              <div
+                onClick={() => setSelectedPeriod("Год")}
+                className={`transition-all duration-300 px-4 h-[32px] flex items-center justify-center text-[14px] font-light flex-1 text-center cursor-pointer ${
+                  selectedPeriod === "Год"
+                    ? "bg-[#293452] text-white rounded-[6px]"
+                    : "bg-[#f5f9fe] text-[#293452]"
+                }`}
               >
-                Продажи
-              </button>
-              <button
-                onClick={() =>
-                  allowMultipleMetrics
-                    ? toggleChart("Заказы")
-                    : setActiveChartSingle("Заказы")
-                }
-                className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                  getCurrentActiveCharts().includes("Заказы")
-                    ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                    : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-                } rounded-[8px] border  cursor-pointer`}
-              >
-                Заказы
-              </button>
+                Год
+              </div>
             </div>
           )}
-        {!collapsed && location.pathname.includes("/rnp") && (
-          <div className="max-[500px]:w-full flex gap-[12px] max-sm:gap-[7px] flex-wrap items-center">
-            <button
-              onClick={() => setIsMetricSettingsOpen(true)}
-              className="max-[500px]:w-full px-3 py-[6px] h-[36px] flex justify-center items-center text-[12px] bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8] hover:bg-[#3F6BE8] hover:text-white rounded-[8px] border cursor-pointer"
-              title="Настройка метрик"
-            >
-              Настройка метрик
-            </button>
-          </div>
-        )}
-        {!collapsed && location.pathname.includes("/advertising") && (
-          <div className="flex gap-[12px] max-sm:gap-[7px] max-[500px]:w-full">
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("Реклама")
-                  : setActiveChartSingle("Реклама")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("Реклама")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border  cursor-pointer`}
-            >
-              Реклама
-            </button>
-            <button
-              onClick={() =>
-                allowMultipleMetrics
-                  ? toggleChart("ДРР")
-                  : setActiveChartSingle("ДРР")
-              }
-              className={`px-3 py-[6px] h-[36px] flex justify-center items-center w-full text-[12px] hover:bg-[#3F6BE8] hover:text-white ${
-                getCurrentActiveCharts().includes("ДРР")
-                  ? "bg-[#3F6BE8] text-[#FFFFFF] border-[#3F6BE8]"
-                  : "bg-[#FFFFFF] text-[#1F2A44] border-[#E2E8F8]"
-              } rounded-[8px] border  cursor-pointer`}
-            >
-              ДРР
-            </button>
-          </div>
-        )}
+        </div>
       </div>
       {!collapsed && (
         <div

@@ -496,7 +496,7 @@ const NavBar = () => {
           {(!SHOP_PROTECTION_ENABLED || hasShops) &&
             !location.pathname.startsWith("/settings") &&
             !location.pathname.startsWith("/other") && (
-              <div className="flex w-full max-[984px]:flex-col-reverse items-center gap-[12px]">
+              <div className="flex w-full max-[984px]:flex-col-reverse items-center gap-4">
                 {/* <div className="w-full"> */}
                 <MultiSelectArticle
                   showPhotos={true}
@@ -515,7 +515,7 @@ const NavBar = () => {
                   }
                 />
                 {/* </div> */}
-                <div className="flex max-[984px]:w-full items-center gap-[6px]">
+                <div className="flex max-[984px]:w-full items-center gap-4">
                   <ExtendedDateRangePicker
                     date={{
                       from: dateRange[0]?.toDate(),
@@ -539,9 +539,23 @@ const NavBar = () => {
                   />
                   {location.pathname === "/" && (
                     <div
-                      className="!w-[171px] flex items-center justify-center gap-[10px] cursor-pointer bg-white rounded-[10px] h-[48px]"
+                      className="!w-[171px] flex items-center justify-center gap-[10px] cursor-pointer bg-white rounded-[10px] h-[48px] transition-all duration-300 ease-in-out hover:bg-[#3366FF] group relative filter-widgets-btn-wrapper"
                       onClick={openSettingsModal}
                     >
+                      <style>{`
+                        .filter-widgets-btn-wrapper:hover svg circle[fill="#3F6BE8"] {
+                          fill: white !important;
+                          transition: fill 0.3s ease-in-out;
+                        }
+                        .filter-widgets-btn-wrapper:hover svg circle[stroke="#6C7A99"] {
+                          stroke: white !important;
+                          transition: stroke 0.3s ease-in-out;
+                        }
+                        .filter-widgets-btn-wrapper:hover svg rect[fill="#6C7A99"] {
+                          fill: white !important;
+                          transition: fill 0.3s ease-in-out;
+                        }
+                      `}</style>
                       <svg
                         width="17"
                         height="16"
@@ -567,7 +581,7 @@ const NavBar = () => {
                           fill="#6C7A99"
                         />
                       </svg>
-                      <p className="text-[14px] text-[#293452]">
+                      <p className="text-[14px] text-[#293452] transition-colors duration-300 ease-in-out group-hover:text-white">
                         Фильтр виджетов
                       </p>
                     </div>

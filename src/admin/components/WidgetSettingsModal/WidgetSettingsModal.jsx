@@ -18,7 +18,10 @@ import {
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import CLOSE_ICON from "../../assets/icons/close.svg";
-import { lockBodyScroll, unlockBodyScroll } from "../../../utils/bodyScrollLock";
+import {
+  lockBodyScroll,
+  unlockBodyScroll,
+} from "../../../utils/bodyScrollLock";
 
 const SortableItem = ({ widget, index, onToggle }) => {
   const {
@@ -40,11 +43,14 @@ const SortableItem = ({ widget, index, onToggle }) => {
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      className={`sortable-item flex items-center justify-between p-3 mb-2 rounded-lg border ${
-        isDragging
-          ? "bg-blue-50 border-blue-200 shadow-lg"
-          : "bg-gray-50 border-gray-200"
+      style={{
+        ...style,
+        background: isDragging
+          ? "linear-gradient(to bottom, #DBEAFE 0%, #EFF6FF 100%)"
+          : "linear-gradient(to bottom, #F5F9FE 0%, #F5F9FE 76%, #FFFFFF 100%)",
+      }}
+      className={`sortable-item flex items-center justify-between p-4 mb-1 rounded-lg ${
+        isDragging ? "border border-blue-200 shadow-lg" : ""
       }`}
     >
       {/* Drag Handle */}
@@ -112,18 +118,22 @@ const SortableItem = ({ widget, index, onToggle }) => {
       </div>
 
       {/* Widget Name */}
-      <div className="flex-1 text-sm text-gray-700">{widget.title}</div>
+      <div className="flex-1 text-[14px] text-[#293452] leading-[17.4px]">
+        {widget.title}
+      </div>
 
       {/* Toggle Switch */}
       <button
         onClick={() => onToggle(index)}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-          widget.visible ? "bg-blue-600" : "bg-gray-200"
+        className={`relative inline-flex h-[16px] w-[28px] items-center rounded-full transition-colors ${
+          widget.visible ? "bg-[#3F6BE8]" : "bg-[#F5F9FE]"
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-            widget.visible ? "translate-x-6" : "translate-x-1"
+          className={`inline-block h-3 w-3 transform rounded-full transition-transform ${
+            widget.visible
+              ? "translate-x-[14px] bg-white"
+              : "translate-x-[2px] bg-[#6C7A99]"
           }`}
         />
       </button>
@@ -215,6 +225,10 @@ const WidgetSettingsModal = ({ isOpen, onClose, widgets, onSave }) => {
 
   if (!isOpen || localWidgets.length === 0) return null;
 
+  const enabledWidgetsCount = localWidgets.filter(
+    (widget) => widget.visible
+  ).length;
+
   return (
     <>
       <style jsx>{`
@@ -267,132 +281,198 @@ const WidgetSettingsModal = ({ isOpen, onClose, widgets, onSave }) => {
         className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
         onClick={handleOverlayClick}
       >
-        <div
-          className="bg-white rounded-lg p-6 w-full max-w-md mx-4"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Настройка виджетов
-            </h2>
-            <button
-              onClick={onClose}
-              className="cursor-pointer hover:scale-110 transition-transform duration-200 ease-in-out"
-            >
-              <img src={CLOSE_ICON} alt="close" />
-            </button>
-          </div>
-
-          {/* Widget List */}
-          <div className="mb-6 max-h-[500px] overflow-y-auto overflow-x-hidden max-w-[400px] relative widget-list-container">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={localWidgets.map((widget) => widget.id)}
-                strategy={verticalListSortingStrategy}
+        <div className="flex flex-col w-[391px] bg-[#F5F9FE] gap-4 rounded-[10px]">
+          <div
+            className="bg-white rounded-[10px] w-full max-w-md pt-6 px-6 pb-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex justify-between items-center mb-5">
+              <h2 className="text-[20px] text-[#293452]">Фильтр виджетов</h2>
+              <button
+                onClick={onClose}
+                className="cursor-pointer hover:scale-110 transition-transform duration-200 ease-in-out"
               >
-                {localWidgets.map((widget, index) => (
-                  <SortableItem
-                    key={widget.id}
-                    widget={widget}
-                    index={index}
-                    onToggle={toggleWidget}
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g clip-path="url(#clip0_19_355)">
+                    <path
+                      d="M20.9972 0.600098H3.00198C1.50198 0.600098 0.599609 1.50247 0.599609 3.00247V20.9977C0.599609 22.5002 1.49902 23.4001 3.00198 23.4001H20.9972C22.499 23.4001 23.3996 22.5002 23.3996 20.9977V3.00247C23.3996 1.50024 22.499 0.600098 20.9972 0.600098ZM16.8905 15.6156C17.2427 15.9682 17.2423 16.5396 16.8897 16.8918C16.7207 17.0606 16.4917 17.1555 16.2528 17.1557C16.0137 17.1549 15.7845 17.0598 15.6151 16.891L11.9996 13.2755L8.38409 16.891C8.21473 17.0598 7.98556 17.1549 7.74642 17.1557C7.24805 17.1552 6.8444 16.7509 6.84484 16.2525C6.84505 16.0136 6.93995 15.7846 7.10874 15.6156L10.7243 12.0001L7.10874 8.38458C6.76899 8.01997 6.78914 7.44898 7.15376 7.10923C7.5003 6.78631 8.03755 6.78631 8.38409 7.10923L11.9996 10.7247L15.6151 7.10923C15.9797 6.76948 16.5507 6.78965 16.8905 7.15426C17.2134 7.50081 17.2134 8.03804 16.8905 8.38458L13.275 12.0001L16.8905 15.6156Z"
+                      fill="#F5F8FB"
+                    />
+                    <path
+                      d="M15.6847 6.70715C16.0752 6.31669 16.7082 6.31665 17.0988 6.70715C17.4891 7.09767 17.4892 7.73074 17.0988 8.12122L13.3165 11.9025L17.0988 15.6847C17.4893 16.0752 17.4893 16.7082 17.0988 17.0988C16.7082 17.4892 16.0752 17.4892 15.6847 17.0988L11.9025 13.3165L8.12122 17.0988C7.73075 17.4892 7.09769 17.4891 6.70715 17.0988C6.31663 16.7082 6.31663 16.0752 6.70715 15.6847L10.4884 11.9025L6.70715 8.12122C6.31666 7.73072 6.31672 7.09769 6.70715 6.70715C7.09768 6.31663 7.73069 6.31663 8.12122 6.70715L11.9025 10.4884L15.6847 6.70715Z"
+                      fill="#6C7A99"
+                      fill-opacity="0.49"
+                    />
+                  </g>
+                  <defs>
+                    <clipPath id="clip0_19_355">
+                      <rect width="24" height="24" fill="white" />
+                    </clipPath>
+                  </defs>
+                </svg>
+              </button>
+            </div>
+            <div className="w-full flex items-center justify-between pl-4 pr-5 pb-2">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <g clip-path="url(#clip0_19_361)">
+                  <path
+                    d="M10.1394 11.7293L6.27832 7.86818L6.7217 7.4248L10.1394 10.8425L13.557 7.4248L14.0004 7.86818L10.1394 11.7293Z"
+                    fill="#6C7A99"
                   />
-                ))}
-              </SortableContext>
-              <DragOverlay>
-                {activeId ? (
-                  <div className="flex items-center justify-between p-3 mb-2 rounded-lg border bg-blue-50 border-blue-200 shadow-lg opacity-90">
-                    <div
-                      className="drag-handle cursor-grab text-gray-400 mr-3 p-2 -m-2 touch-manipulation"
-                      style={{ touchAction: "none" }}
-                    >
-                      <svg
-                        width="16px"
-                        height="16px"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="opacity-50"
-                      >
-                        <g id="Interface / Drag_Vertical">
-                          <g id="Vector">
-                            <path
-                              d="M14 18C14 18.5523 14.4477 19 15 19C15.5523 19 16 18.5523 16 18C16 17.4477 15.5523 17 15 17C14.4477 17 14 17.4477 14 18Z"
-                              stroke="#000000"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M8 18C8 18.5523 8.44772 19 9 19C9.55228 19 10 18.5523 10 18C10 17.4477 9.55228 17 9 17C8.44772 17 8 17.4477 8 18Z"
-                              stroke="#000000"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M14 12C14 12.5523 14.4477 13 15 13C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11C14.4477 11 14 11.4477 14 12Z"
-                              stroke="#000000"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M8 12C8 12.5523 8.44772 13 9 13C9.55228 13 10 12.5523 10 12C10 11.4477 9.55228 11 9 11C8.44772 11 8 11.4477 8 12Z"
-                              stroke="#000000"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M14 6C14 6.55228 14.4477 7 15 7C15.5523 7 16 6.55228 16 6C16 5.44772 15.5523 5 15 5C14.4477 5 14 5.44772 14 6Z"
-                              stroke="#000000"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M8 6C8 6.55228 8.44772 7 9 7C9.55228 7 10 6.55228 10 6C10 5.44772 9.55228 5 9 5C8.44772 5 8 5.44772 8 6Z"
-                              stroke="#000000"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </g>
-                        </g>
-                      </svg>
-                    </div>
-                    <div className="flex-1 text-sm text-gray-700">
-                      {localWidgets.find((w) => w.id === activeId)?.title}
-                    </div>
-                    <div className="w-11 h-6 bg-blue-600 rounded-full flex items-center justify-end pr-1">
-                      <div className="w-4 h-4 bg-white rounded-full"></div>
-                    </div>
-                  </div>
-                ) : null}
-              </DragOverlay>
-            </DndContext>
-          </div>
+                  <path
+                    d="M9.8252 1.72998H10.453V11.2861H9.8252V1.72998Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M7.27855 6.30434L3.86096 2.88676L0.443378 6.30434L0 5.86096L3.86096 2L7.72193 5.86096L7.27855 6.30434Z"
+                    fill="#6C7A99"
+                  />
+                  <path
+                    d="M3.54688 2.44336H4.17464V11.9995H3.54688V2.44336Z"
+                    fill="#6C7A99"
+                  />
+                </g>
+                <defs>
+                  <clipPath id="clip0_19_361">
+                    <rect width="14" height="14" fill="white" />
+                  </clipPath>
+                </defs>
+              </svg>
 
+              <p className="text-[12px] leading-[17.4px] text-[#6C7A99]">
+                Показать
+              </p>
+            </div>
+
+            {/* Widget List */}
+            <div className="max-h-[530px] overflow-y-auto overflow-x-hidden max-w-[400px] relative widget-list-container pr-2">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={localWidgets.map((widget) => widget.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {localWidgets.map((widget, index) => (
+                    <SortableItem
+                      key={widget.id}
+                      widget={widget}
+                      index={index}
+                      onToggle={toggleWidget}
+                    />
+                  ))}
+                </SortableContext>
+                <DragOverlay>
+                  {activeId ? (
+                    <div
+                      className="flex items-center justify-between p-3 mb-2 rounded-lg border border-blue-200 shadow-lg opacity-90"
+                      style={{
+                        background:
+                          "linear-gradient(to bottom, #DBEAFE 0%, #EFF6FF 100%)",
+                      }}
+                    >
+                      <div
+                        className="drag-handle cursor-grab text-gray-400 mr-3 p-2 -m-2 touch-manipulation"
+                        style={{ touchAction: "none" }}
+                      >
+                        <svg
+                          width="16px"
+                          height="16px"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="opacity-50"
+                        >
+                          <g id="Interface / Drag_Vertical">
+                            <g id="Vector">
+                              <path
+                                d="M14 18C14 18.5523 14.4477 19 15 19C15.5523 19 16 18.5523 16 18C16 17.4477 15.5523 17 15 17C14.4477 17 14 17.4477 14 18Z"
+                                stroke="#000000"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M8 18C8 18.5523 8.44772 19 9 19C9.55228 19 10 18.5523 10 18C10 17.4477 9.55228 17 9 17C8.44772 17 8 17.4477 8 18Z"
+                                stroke="#000000"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M14 12C14 12.5523 14.4477 13 15 13C15.5523 13 16 12.5523 16 12C16 11.4477 15.5523 11 15 11C14.4477 11 14 11.4477 14 12Z"
+                                stroke="#000000"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M8 12C8 12.5523 8.44772 13 9 13C9.55228 13 10 12.5523 10 12C10 11.4477 9.55228 11 9 11C8.44772 11 8 11.4477 8 12Z"
+                                stroke="#000000"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M14 6C14 6.55228 14.4477 7 15 7C15.5523 7 16 6.55228 16 6C16 5.44772 15.5523 5 15 5C14.4477 5 14 5.44772 14 6Z"
+                                stroke="#000000"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M8 6C8 6.55228 8.44772 7 9 7C9.55228 7 10 6.55228 10 6C10 5.44772 9.55228 5 9 5C8.44772 5 8 5.44772 8 6Z"
+                                stroke="#000000"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </g>
+                          </g>
+                        </svg>
+                      </div>
+                      <div className="flex-1 text-sm text-gray-700">
+                        {localWidgets.find((w) => w.id === activeId)?.title}
+                      </div>
+                      {/* <div className="w-11 h-6 bg-blue-600 rounded-full flex items-center justify-end pr-1">
+                      <div className="w-4 h-4 bg-white rounded-full"></div>
+                    </div> */}
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
+            </div>
+          </div>
           {/* Footer Buttons */}
-          <div className="flex gap-3 text-[14px]">
-            <button
-              onClick={handleSave}
-              className="flex-1 bg-blue-600 text-white py-2 px-2 rounded-lg  transition-colors cursor-pointer cursor-pointer"
-            >
-              Применить
-            </button>
+          <div className="flex gap-6 text-[14px] font-light pb-4 px-6">
             <button
               onClick={handleCancel}
-              className="flex-1 bg-white text-[#1F2A44] py-2 px-2 rounded-lg border border-[#CCD6EA] hover:border-blue-600 hover:bg-blue-600 hover:text-white transition-colors"
+              className="cursor-pointer flex-1 bg-white text-[#1F2A44] py-2 px-2 rounded-lg border border-[#CCD6EA] hover:border-[#3F6BE8] hover:bg-[#3F6BE8] hover:text-white transition-colors"
             >
               Отмена
+            </button>
+            <button
+              onClick={handleSave}
+              className="flex-1 bg-[#3F6BE8] text-white py-2 px-2 rounded-lg  transition-colors cursor-pointer"
+            >
+              Применить{" "}
+              <span className="opacity-64">({enabledWidgetsCount})</span>
             </button>
           </div>
         </div>

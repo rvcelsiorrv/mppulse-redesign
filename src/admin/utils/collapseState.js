@@ -38,6 +38,7 @@ export const setCollapseState = (key, value) => {
 export const COLLAPSE_KEYS = {
   DASHBOARD_BIGCHART: "dashboard-bigchart",
   DASHBOARD_ACTIVITYCHART: "dashboard-activitychart",
+  DASHBOARD_SMALL_CHARTS: "dashboard-small-charts", // Для LineChart и ActivityChart вместе
   DASHBOARD_TABLE: "dashboard-table",
   DASHBOARD_ARTICLES_TABLE: "dashboard-articles-table",
   ADVERTISING_BIGCHART: "advertising-bigchart",

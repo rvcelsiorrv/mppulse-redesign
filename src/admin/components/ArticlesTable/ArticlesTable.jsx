@@ -7,7 +7,7 @@ import { ArticlesTableData } from "../../api/ArticlesTableData";
 import { getSkuColumnsSettings } from "../../api/getSkuColumnsSettings";
 import { showMessage } from "../../utils/notify.js";
 import Button from "../Button";
-import ColumnSettings from "../ColumnSettings/ColumnSettings";
+import TableSettingsModal from "../TableSettingsModal/TableSettingsModal";
 import {
   getCollapseState,
   setCollapseState,
@@ -801,7 +801,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
           )} */}
         </div>
         {!isCollapsed && (
-          <div className="flex items-center gap-4 max-[445px]:w-full bg-[#f5f8fb] py-[9.5px] px-[16px] rounded-[10px]">
+          <div className="flex items-center gap-4 max-[445px]:w-full bg-[#f5f8fb] rounded-[10px]">
             {/* <div
               className="cursor-pointer flex items-center gap-2"
               onClick={handleDownloadExcel}
@@ -851,9 +851,23 @@ export const ArticlesTable = ({ startDate, endDate }) => {
             </div>
             <div className="bg-[#CDD4E5] h-[27px] w-[1px]"></div> */}
             <div
-              className="py-[3px] flex items-center gap-[10px] cursor-pointer"
+              className="flex items-center gap-[10px] px-[16.3px] py-[12.5px] rounded-[10px] cursor-pointer transition-all duration-300 ease-in-out hover:bg-[#3366FF] group relative filter-btn-wrapper"
               onClick={handleSettingsClick}
             >
+              <style>{`
+                .filter-btn-wrapper:hover svg circle[fill="#3F6BE8"] {
+                  fill: white !important;
+                  transition: fill 0.3s ease-in-out;
+                }
+                .filter-btn-wrapper:hover svg circle[stroke="#6C7A99"] {
+                  stroke: white !important;
+                  transition: stroke 0.3s ease-in-out;
+                }
+                .filter-btn-wrapper:hover svg rect[fill="#6C7A99"] {
+                  fill: white !important;
+                  transition: fill 0.3s ease-in-out;
+                }
+              `}</style>
               <svg
                 width="17"
                 height="16"
@@ -873,7 +887,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
                   fill="#6C7A99"
                 />
               </svg>
-              <p className="text-[14px] font-light text-[#293452]">
+              <p className="text-[14px] font-light text-[#293452] transition-colors duration-300 ease-in-out group-hover:text-white">
                 Фильтр таблицы
               </p>
             </div>
@@ -922,8 +936,7 @@ export const ArticlesTable = ({ startDate, endDate }) => {
       )}
 
       {/* Модальное окно настроек */}
-      <ColumnSettings
-        dndState
+      <TableSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         columns={allColumnsForSettings}

@@ -101,7 +101,7 @@ export function ExtendedDateRangePicker({
       >
         <PopoverTrigger asChild>
           <div
-            className={`flex items-center justify-between max-[984px]:justify-center max-[984px]:gap-2.5 cursor-pointer rounded-[8px] bg-white px-2 min-w-[205px] max-[984px]:w-full ${
+            className={`flex items-center justify-between max-[984px]:justify-center max-[984px]:gap-2.5 cursor-pointer rounded-[8px] bg-white px-4 min-w-[205px] max-[984px]:w-full ${
               isOperatingExpensesDatePicker
                 ? "!border !border-[#DDE4F3] !rounded-[4px] !bg-[#F7F9FD] min-h-[30px]"
                 : "min-h-[48px]"
@@ -171,13 +171,14 @@ export function ExtendedDateRangePicker({
                   />
                 </svg>
                 <span
-                  className={`text-[14px] text-[#1F2A44] ${
+                  className={`flex items-center gap-5 text-[14px] text-[#1F2A44] ${
                     isOperatingExpensesDatePicker
                       ? "!text-[#6C7A99] !text-[12px]"
                       : ""
                   }`}
                 >
-                  {formatDate(date.from)} – {formatDate(date.to)}
+                  <span>{formatDate(date.from)}</span> <span>–</span>{" "}
+                  <span>{formatDate(date.to)}</span>
                 </span>
                 <svg
                   width="20"

@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useState, useMemo } from "react";
 import { CardBody } from "../CardBody/CardBody";
 import DataTable from "../DataTable/DataTable";
-import ColumnSettings from "../ColumnSettings/ColumnSettings";
 import Button from "../Button";
 import { showMessage } from "../../utils/notify";
 import { advertisingMockData } from "../../assets/advertisingMocks";
@@ -14,6 +13,7 @@ import {
   setCollapseState,
   COLLAPSE_KEYS,
 } from "../../utils/collapseState";
+import TableSettingsModal from "../TableSettingsModal/TableSettingsModal";
 
 const formatLocaleNumber = (value, { defaultValue = 0, options } = {}) => {
   const resolvedValue = value ?? defaultValue;
@@ -713,13 +713,14 @@ const AdvertisingTable = ({
       </CardBody>
 
       {/* Модальное окно настроек */}
-      <ColumnSettings
+      <TableSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         columns={columns}
         onColumnSettingsChange={handleColumnSettingsChange}
         initialSettings={columnSettings}
         columnsOrder={columnsOrder}
+        enableDragAndDrop={false}
       />
     </div>
   );

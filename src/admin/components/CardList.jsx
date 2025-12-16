@@ -447,7 +447,7 @@ const CardList = ({ selectedArticle, startDate, endDate }) => {
   }, [getWidgetsForSettings, setOpenModalFn]);
 
   return (
-    <div className="w-full flex flex-col items-center my-6 mx-auto">
+    <div className="w-full flex flex-col items-center mx-auto">
       {/* Сетка карточек */}
       <div
         className="grid w-full max-w-[1368px]  gap-[24px] 

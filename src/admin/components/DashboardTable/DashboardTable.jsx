@@ -7,7 +7,7 @@ import { DashboardTableData } from "../../api/DashboardTableData";
 import { getAbcColumnsSettings } from "../../api/getAbcColumnsSettings";
 import { showMessage } from "../../utils/notify.js";
 import Button from "../Button";
-import ColumnSettings from "../ColumnSettings/ColumnSettings";
+import TableSettingsModal from "../TableSettingsModal/TableSettingsModal";
 import {
   getCollapseState,
   setCollapseState,
@@ -804,11 +804,17 @@ export const DashboardTable = ({
           </div>
         </div>
         {!isCollapsed && (
-          <div className="flex items-center gap-4 max-[445px]:w-full bg-[#f5f8fb] py-[9.5px] px-[16px] rounded-[10px]">
+          <div className="flex items-center max-[445px]:w-full bg-[#f5f8fb] rounded-[10px]">
             <div
-              className="cursor-pointer flex items-center gap-2"
+              className="cursor-pointer flex items-center px-[16.3px] py-[12.5px] rounded-l-[10px] gap-2 transition-all duration-300 ease-in-out hover:bg-[#3366FF] group relative download-btn-wrapper"
               onClick={handleDownloadExcel}
             >
+              <style>{`
+                .download-btn-wrapper:hover svg path[fill="#6C7A99"] {
+                  fill: white !important;
+                  transition: fill 0.3s ease-in-out;
+                }
+              `}</style>
               <svg
                 width="20"
                 height="16"
@@ -816,7 +822,7 @@ export const DashboardTable = ({
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <g clip-path="url(#clip0_1_234)">
+                <g clipPath="url(#clip0_1_234)">
                   <path
                     d="M13.2139 0.756903H4.93691C4.40568 0.756903 3.97336 1.18813 3.97336 1.72078V15.0109C3.97336 15.0289 3.97336 15.0489 3.97612 15.0661C3.97889 15.1117 3.98373 15.1572 3.99411 15.2C3.55141 15.1144 3.21525 14.7232 3.21525 14.254L3.21387 0.963882C3.21387 0.43123 3.64618 0 4.17742 0H12.5153L13.2139 0.756903Z"
                     fill="#6C7A99"
@@ -848,15 +854,32 @@ export const DashboardTable = ({
                   </clipPath>
                 </defs>
               </svg>
-              <p className="text-[14px] font-light text-[#293452]">
-                Скачать <span className="text-[#6C7A99]">(xls)</span>
+              <p className="text-[14px] font-light text-[#293452] transition-colors duration-300 ease-in-out group-hover:text-white">
+                Скачать{" "}
+                <span className="text-[#6C7A99] transition-colors duration-300 ease-in-out group-hover:text-white">
+                  (xls)
+                </span>
               </p>
             </div>
             <div className="bg-[#CDD4E5] h-[27px] w-[1px]"></div>
             <div
-              className="flex items-center gap-[10px] cursor-pointer"
+              className="flex items-center gap-[10px] px-[16.3px] py-[12.5px] rounded-r-[10px] cursor-pointer transition-all duration-300 ease-in-out hover:bg-[#3366FF] group relative filter-btn-wrapper"
               onClick={() => setIsSettingsOpen(true)}
             >
+              <style>{`
+                .filter-btn-wrapper:hover svg circle[fill="#3F6BE8"] {
+                  fill: white !important;
+                  transition: fill 0.3s ease-in-out;
+                }
+                .filter-btn-wrapper:hover svg circle[stroke="#6C7A99"] {
+                  stroke: white !important;
+                  transition: stroke 0.3s ease-in-out;
+                }
+                .filter-btn-wrapper:hover svg rect[fill="#6C7A99"] {
+                  fill: white !important;
+                  transition: fill 0.3s ease-in-out;
+                }
+              `}</style>
               <svg
                 width="17"
                 height="16"
@@ -876,7 +899,7 @@ export const DashboardTable = ({
                   fill="#6C7A99"
                 />
               </svg>
-              <p className="text-[14px] font-light text-[#293452]">
+              <p className="text-[14px] font-light text-[#293452] transition-colors duration-300 ease-in-out group-hover:text-white">
                 Фильтр таблицы
               </p>
             </div>
@@ -937,8 +960,7 @@ export const DashboardTable = ({
       )}
 
       {/* Модальное окно настроек */}
-      <ColumnSettings
-        dndState
+      <TableSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         columns={allColumnsForSettings}

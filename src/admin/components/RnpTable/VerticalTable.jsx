@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import DataTable from "../DataTable/DataTable";
-import ColumnSettings from "../ColumnSettings/ColumnSettings";
+import TableSettingsModal from "../TableSettingsModal/TableSettingsModal";
 import Button from "../Button";
 import dayjs from "dayjs";
 import "./VerticalTable.css";
@@ -328,8 +328,7 @@ export const VerticalTable = ({
       />
 
       {/* Модальное окно настроек */}
-      <ColumnSettings
-        dndState
+      <TableSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => onSettingsToggle(false)}
         columns={orderedVerticalColumns}

@@ -15,7 +15,8 @@ const TgButton = () => {
 
       const userData = JSON.parse(telegramData);
 
-      const response = await axios.post("/api/v1/auth", userData, {
+      const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+      const response = await axios.post(`${baseUrl}/v1/auth`, userData, {
         headers: {
           "Content-Type": "application/json",
         },

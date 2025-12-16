@@ -195,10 +195,8 @@ function SupportButton({
   const fetchNotifications = React.useCallback(async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const baseUrl = import.meta.env.VITE_BASE_URL || "";
-      const endpoint = baseUrl
-        ? `${baseUrl.replace(/\/$/, "")}/v1/users/me`
-        : "/v1/users/me";
+      const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+      const endpoint = `${baseUrl.replace(/\/$/, "")}/v1/users/me`;
 
       const response = await axios.get(endpoint, {
         headers: token ? { Authorization: token } : {},
@@ -257,10 +255,8 @@ function SupportButton({
     const fetchFaqVideo = async () => {
       try {
         const token = localStorage.getItem("authToken");
-        const baseUrl = import.meta.env.VITE_BASE_URL || "";
-        const endpoint = baseUrl
-          ? `${baseUrl.replace(/\/$/, "")}/v1/faq`
-          : "/v1/faq";
+        const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+        const endpoint = `${baseUrl.replace(/\/$/, "")}/v1/faq`;
 
         const response = await axios.get(endpoint, {
           params: {

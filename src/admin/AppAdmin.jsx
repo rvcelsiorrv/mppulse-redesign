@@ -50,7 +50,8 @@ function AppAdmin() {
       localStorage.setItem("telegram_auth_data", JSON.stringify(tgData));
 
       // Отправляем данные на API
-      const response = await axios.post("/api/v1/auth", tgData, {
+      const baseUrl = import.meta.env.VITE_BASE_URL || "https://app.mppulse.ru/api";
+      const response = await axios.post(`${baseUrl}/v1/auth`, tgData, {
         headers: {
           "Content-Type": "application/json",
         },
